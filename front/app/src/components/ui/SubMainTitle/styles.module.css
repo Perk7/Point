@@ -1,0 +1,12 @@
+.subMainTitle {
+    color: var(--dark);
+    font-size: 2.25rem;
+    text-align: center;
+    font-weight: normal;
+}
+
+@media screen and (max-width: 750px) {
+    .subMainTitle {
+        font-size: 1.25rem;
+    }
+}

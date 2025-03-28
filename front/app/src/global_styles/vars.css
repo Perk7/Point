@@ -1,0 +1,11 @@
+:root {
+  --success-color: #2b7400;
+  --warning-color: #740000;
+
+  --dark: #191919;
+  --light: #B1B1B1;
+  --disabled: #393939;
+  --hover: #323232;
+
+  --hover-bg: linear-gradient(to right, #0f0c29, #302b63, #24243e);
+}

@@ -1,0 +1,60 @@
+.mainBlock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    width: 100%;
+
+    padding: 2rem 0;
+
+    background-color: var(--light);
+
+    border-radius: 0.75rem;
+}
+
+.sentInfo {
+    color: #000;
+    width: 300px;
+    height: 4.5rem;
+    text-align: center; 
+
+    align-content: center;
+
+    margin-top: 1rem;
+}
+
+.changeMailBlock {
+    display: flex;
+    flex-direction: column;
+    color: #000;
+    width: 300px;
+    align-items: center;
+
+    margin-top: 1rem;
+
+    font-weight: bold;
+}
+
+@media screen and (max-width: 750px) {
+    .mainBlock {
+        padding: 1.5rem 0;
+    }
+    
+    .sentInfo {
+        width: 275px;
+        height: 5rem;
+        text-align: center;
+    
+        align-content: start;
+    
+        margin-top: 1rem;
+    }
+    
+    .changeMailBlock {
+        width: 250px;
+
+        button {
+            width: 200px;
+        }
+    }
+}

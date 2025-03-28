@@ -1,0 +1,14 @@
+.modalOverlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100dvw;
+    height: 100dvh;
+    background-color: #0009;
+
+    display: flex;
+    justify-content: center;
+    align-content: center;
+
+    z-index: 100;
+}

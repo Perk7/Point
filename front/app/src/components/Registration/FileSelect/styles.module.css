@@ -1,0 +1,23 @@
+.desktop {
+    display: block;
+}
+
+.mobile {
+    margin-top: 1rem;
+    display: none;
+}
+
+@media screen and (max-width: 750px) {
+    .mobile {
+        display: block;
+
+        button {
+            width: 175px;
+            padding: 0.5rem 0;
+        }
+    }
+    
+    .desktop {
+        display: none;
+    }
+}

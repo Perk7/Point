@@ -1,0 +1,126 @@
+services:
+  postgres:
+    container_name: postgres
+    image: postgres:14
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASS}
+      POSTGRES_DB: ${POSTGRES_DB}  
+    ports:
+      - "${POSTGRES_PORT}:${POSTGRES_PORT}"            
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/initdb:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]  
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 4G
+    networks:
+      - point
+
+  postgres_api:
+    build:
+      context: ./postgres
+      dockerfile: Dockerfile
+    container_name: postgres_api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      HOST: ${POSTGRES_HOST}
+      DB: ${POSTGRES_DB}
+      USER: ${POSTGRES_USER}
+      PASS: ${POSTGRES_PASS}
+      PORT: ${POSTGRES_PORT}
+      CLOUD_HOST: ${CLOUD_HOST}
+      CLOUD_ID: ${CLOUD_ID}
+      CLOUD_KEY: ${CLOUD_KEY}
+      BACK_AUTH_HOST: ${BACK_AUTH_HOST}
+      SERVER_PORT: ${DB_PORT}
+    ports:
+      - "${DB_PORT}:${DB_PORT}"
+    networks:
+      - point
+
+  redis:
+    image: redis:latest
+    container_name: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - point
+
+  redis_api:
+    build: redis
+    container_name: redis_api
+    ports:
+      - "${REDIS_PORT}:${REDIS_PORT}"
+    depends_on:
+      - redis
+    environment:
+      BACK_AUTH_HOST: ${BACK_AUTH_HOST}
+      PORT: ${REDIS_PORT}
+    networks:
+      - point
+      
+  notifications:
+    build: notifications
+    container_name: notifications
+    ports:
+      - "${MAIL_PORT}:${MAIL_PORT}"
+    environment:
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      API_TOKEN: ${NOTIFICATIONS_API_TOKEN}
+      SMTP_ADDRESS: ${SMTP_ADDRESS}
+      PORT: ${MAIL_PORT}
+    networks:
+      - point
+
+  auth_back:
+    build: auth_back
+    container_name: auth_back
+    ports:
+      - "${BACK_AUTH_PORT}:${BACK_AUTH_PORT}"
+    environment:
+      API_TOKEN: ${NOTIFICATIONS_API_TOKEN}
+
+      SECRET_ACCESS_TOKEN: ${BACK_AUTH_SECRET_ACCESS_TOKEN}
+      SECRET_REFRESH_TOKEN: ${BACK_AUTH_SECRET_REFRESH_TOKEN}
+      SECRET_REGISTRATION_TOKEN: ${BACK_AUTH_SECRET_REGISTRATION_TOKEN}
+      REDIS_HOST: ${REDIS_HOST}
+      DB_HOST: ${DB_HOST}
+      MAIL_HOST: ${MAIL_HOST}
+      FRONT_HOST: ${FRONT_HOST}
+      PORT: ${BACK_AUTH_PORT}
+    networks:
+      - point
+
+  front:
+   container_name: front
+   build: front
+   ports:
+     - "${FRONT_PORT}:${FRONT_PORT}"
+   volumes:
+     - .:/app
+     - /app/front/app/node_modules
+   stdin_open: true
+   tty: true
+   networks:
+     - point
+
+volumes:
+  postgres_data:
+
+networks:
+  point:
+    driver: bridge

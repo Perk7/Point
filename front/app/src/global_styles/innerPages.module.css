@@ -1,0 +1,27 @@
+.page {
+    display: flex;
+    align-self: center;
+    flex-direction: column;
+    margin-top: 9rem;
+    margin-bottom: 1rem;
+
+    width: 700px;
+}
+
+.switchLangPosition {
+    align-self: flex-end;
+    position: absolute;
+    top: 3rem;
+}
+
+@media screen and (max-width: 750px) {
+    .page {
+        margin-top: 5rem;
+    
+        width: clamp(320px, 90vw, 500px);
+    }
+    
+    .switchLangPosition {
+        top: 1rem;
+    }
+}
