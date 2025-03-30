@@ -10,14 +10,14 @@ import { AuthMail } from '../AuthMail';
 import styles from './styles.module.css';
 
 export const MainBlock: React.FC = () => {
-  const { email } = useAuthStore();
+  const { codeSent } = useAuthStore();
   const { t } = useTranslation();
 
   return (
     <div className={styles.mainBlock}>
       <MainTitle>Point</MainTitle>
       <SubMainTitle>{t('Authorization')}</SubMainTitle>
-      {email ? <AuthCode /> : <AuthMail />}
+      {codeSent ? <AuthCode /> : <AuthMail />}
     </div>
   );
 }

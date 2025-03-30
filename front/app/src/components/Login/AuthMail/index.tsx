@@ -27,8 +27,8 @@ export const AuthMail: React.FC = () => {
         setEmail(mail)
         setLoader(false)
       })
-      .catch(() => { 
-        setError('Server error')
+      .catch(err => { 
+        setError(err.message)
         setLoader(false)
       })
   };

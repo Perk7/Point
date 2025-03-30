@@ -13,7 +13,7 @@ import styles from './styles.module.css';
 import { PulseLoader } from 'react-spinners';
 
 export const AuthCode: React.FC = () => {
-  const { email, setEmail, checkCode, sendCode } = useAuthStore();
+  const { email, setEmail, checkCode, sendCode, clearCode } = useAuthStore();
   const [loader, setLoader] = useState(false)
   const [error, setError] = useState('');
   const [code, setCode] = useState('');
@@ -23,6 +23,7 @@ export const AuthCode: React.FC = () => {
   function changeMail() {
     setEmail('')
     setCode('')
+    clearCode()
   }
 
   function confirmCode() {
@@ -30,8 +31,11 @@ export const AuthCode: React.FC = () => {
       checkCode(email, code)
         .then(type => {
           const url = (type === 'registration') ? '/registration' : '/'
-          setCode('')
           setTimeout(() => navigate(url), 0)
+          setTimeout(() => {
+            setCode('')
+            clearCode()
+          }, 0)
         })
         .catch(err => { setError(err.message) })
     } catch(e) {

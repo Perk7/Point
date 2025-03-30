@@ -41,6 +41,7 @@ export const Control: React.FC<ControlProps> = ({ setImageSrc }) => {
     registrate(email, nick, getAvatar())
       .then(() => { 
         setTimeout(() => navigate('/'), 0)
+        setAvatar(null)
         setLoader(false)
       })
       .catch(err => {

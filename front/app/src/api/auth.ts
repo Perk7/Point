@@ -10,7 +10,9 @@ export async function sendCode(email: string) {
             withCredentials: true 
         })      
         return { status: true, codeResend: response.data.codeResend }
-    } catch {
+    } catch (error) {
+        if (error instanceof AxiosError && error.response?.status === 403)
+            return { status: false, msg: 'Code waiting error' }
         return { status: false, msg: 'Server error' }
     }
 }

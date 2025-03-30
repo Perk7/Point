@@ -1,9 +1,11 @@
-import { useRef, Dispatch, SetStateAction } from 'react';
+import { useRef, Dispatch, SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import imageCompression from 'browser-image-compression';
 
 import { Button } from '../../ui/Button';
 
 import styles from './styles.module.css'
+import { PulseLoader } from 'react-spinners';
 
 type FileSelectProps = {
   setImageSrc: Dispatch<SetStateAction<string>>
@@ -13,9 +15,10 @@ type FileSelectProps = {
 
 export const FileSelect: React.FC<FileSelectProps> = ({ setImageSrc, type, setError }) => {
   const { t } = useTranslation();
+  const [loading, setLoading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null);
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     window.scrollTo({top: 0})
     if (e.target.files && e.target.files.length > 0) {
       if (!e.target.files[0].type.startsWith('image'))
@@ -25,12 +28,25 @@ export const FileSelect: React.FC<FileSelectProps> = ({ setImageSrc, type, setEr
         setError('Too big image')
         return
       }
+      
+      const options = {
+        maxSizeMB: 0.2,
+        useWebWorker: true
+      }
 
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setImageSrc(event.target?.result as string);
-      };
-      reader.readAsDataURL(e.target.files[0]);
+      setLoading(true)
+      imageCompression(e.target.files[0], options)
+        .then(compressedFile => { 
+          if (compressedFile) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+              setImageSrc(event.target?.result as string);
+            };
+            reader.readAsDataURL(compressedFile);
+          }
+        })
+        .catch(() => { setError('File error') })
+        .finally(() => { setLoading(false) })
     }
   };
 
@@ -42,14 +58,16 @@ export const FileSelect: React.FC<FileSelectProps> = ({ setImageSrc, type, setEr
 
   return (
     <div className={type === 'Mobile' ? styles.mobile : styles.desktop}>
-      <input
-        type="file"
-        accept="image/*"
-        onChange={handleFileChange}
-        ref={inputRef}
-        hidden
-      />
-      <Button onClick={selectFile}>{t('Set photo')}</Button>
+      {loading ? <PulseLoader /> : <>
+        <input
+          type="file"
+          accept="image/*"
+          onChange={handleFileChange}
+          ref={inputRef}
+          hidden
+        />
+        <Button onClick={selectFile}>{t('Set photo')}</Button>
+      </>}
     </div>
   );
 }

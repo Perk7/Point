@@ -6,7 +6,8 @@ export const engilshRegistration = {
     "Error nickname": "This nickname already exists, please enter a new one",
     "Cancel": "Cancel",
     "Too big image": "Avatar must be < 10MB",
-    "Nick exist": "Nickname already exist"
+    "Nick exist": "Nickname already exist",
+    "File error": "File loading error"
 }
 
 export const russianRegistration = {
@@ -17,5 +18,6 @@ export const russianRegistration = {
     "Error nickname": "Такой никнейм уже существует,пожалуйста, введите новый",
     "Cancel": "Назад",
     "Too big image": "Фото должно быть < 10MB",
-    "Nick exist": "Никнейм уже занят"
+    "Nick exist": "Никнейм уже занят",
+    "File error": "Ошибка загрузки файла"
 }

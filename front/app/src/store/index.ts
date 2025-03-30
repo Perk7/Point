@@ -81,23 +81,22 @@ const useLocalStore = create(
 
 const useSessionStore = create(
   persist(
-    (set) => ({
+    (set, get) => ({
       codeSent: 0,
       avatar: false,
 
       clearCode: () => set({ codeSent: 0 }),
 
       setAvatar: (avatar: Blob|null) => {
+        sessionStorage.removeItem('avatar')
         if (!avatar) {
-          set({ avatar: false })
-          sessionStorage.removeItem('avatar')
+          set({ avatar: !get().avatar })
           return
         }
-
         const reader = new FileReader();
         reader.onload = (e) => {
           if (e.target?.result) {
-            set({ avatar: true })
+            set({ avatar: !get().avatar })
             sessionStorage.setItem('avatar', e.target.result.toString());
           }
         };
