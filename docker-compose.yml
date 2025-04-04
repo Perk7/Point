@@ -46,6 +46,7 @@ services:
       CLOUD_ID: ${CLOUD_ID}
       CLOUD_KEY: ${CLOUD_KEY}
       BACK_AUTH_HOST: ${BACK_AUTH_HOST}
+      BACK_MSG_HOST: ${BACK_MSG_HOST}
       SERVER_PORT: ${DB_PORT}
     ports:
       - "${DB_PORT}:${DB_PORT}"
@@ -109,17 +110,67 @@ services:
    container_name: front
    build: front
    ports:
-   - "${FRONT_PORT}:${FRONT_PORT}"
+    - "${FRONT_PORT}:${FRONT_PORT}"
    volumes:
-   - .:/app
-   - /app/front/app/node_modules
+    - .:/app
+    - /app/front/app/node_modules
    stdin_open: true
    tty: true
    networks:
-   - point
+    - point
+
+  mongo:
+    build:
+      context: mongo
+      dockerfile: Dockerfile-mongo
+    container_name: mongo
+    ports:
+      - "${MONGO_PORT}:${MONGO_PORT}"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:  
+      test: ["CMD", "mongosh", "--eval", "db.runCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    networks:
+      - point
+
+  mongo_api:
+    build:
+      context: mongo
+      dockerfile: Dockerfile-api
+    container_name: mongo_api
+    ports:
+      - "${MONGO_API_PORT}:${MONGO_API_PORT}"
+    environment:
+      PORT: ${MONGO_API_PORT}
+      MONGO_PORT: ${MONGO_PORT}
+      MONGO_HOST: ${MONGO_HOST}
+      BACK_MSG_HOST: ${BACK_MSG_HOST}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - point
+
+  msg_back:
+    build: msg_back
+    container_name: msg_back
+    ports:
+      - "${MSG_BACK_PORT}:${MSG_BACK_PORT}"
+    environment:
+      BACK_AUTH_HOST: ${BACK_AUTH_HOST}
+      MONGO_API_HOST: ${MONGO_API_HOST}
+      DB_HOST: ${DB_HOST}
+      FRONT_HOST: ${FRONT_HOST}
+      PORT: ${MSG_BACK_PORT}
+    networks:
+      - point
 
 volumes:
   postgres_data:
+  mongo-data:
 
 networks:
   point:

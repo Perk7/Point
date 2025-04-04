@@ -13,7 +13,7 @@ load_dotenv()
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[ os.getenv('BACK_AUTH_HOST') ],
+    allow_origins=[ os.getenv('BACK_AUTH_HOST'), os.getenv('BACK_MSG_HOST') ],
     allow_credentials=True, allow_methods=["*"], allow_headers=["*"]
 )
 
