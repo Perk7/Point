@@ -16,3 +16,7 @@ class SwapTokenRequest(BaseModel):
     email: str
     oldToken: str
     newToken: str
+    
+class FriendData(BaseModel):
+    friend_email: str
+    friend_nick: str

@@ -1,3 +1,8 @@
+CREATE TYPE pair AS (
+    email VARCHAR(20),
+    nick VARCHAR(20)
+);
+
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     email VARCHAR(100) NOT NULL UNIQUE,
@@ -5,5 +10,6 @@ CREATE TABLE IF NOT EXISTS users (
     avatar VARCHAR(255),
     tokens TEXT[] NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    friends pair[] DEFAULT ARRAY[]::pair[],
     UNIQUE (email, username)
 );

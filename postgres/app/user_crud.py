@@ -152,3 +152,56 @@ async def delete_user(email: str) -> bool:
         return False
     finally:
         conn.close()
+        
+async def add_friend(email: str, friend_email: str, friend_nick: str) -> bool:
+    try:
+        conn = await get_db_connection()
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                UPDATE users 
+                SET friends = array_append(friends, ROW(%s, %s)::pair) 
+                WHERE email = %s
+                """,
+                (friend_email, friend_nick, email)
+            )
+            return cur.rowcount > 0
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+async def remove_friend(email: str, friend_email: str, friend_nick: str) -> bool:
+    try:
+        conn = await get_db_connection()
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                UPDATE users 
+                SET friends = array_remove(friends, ROW(%s, %s)::pair) 
+                WHERE email = %s
+                """,
+                (friend_email, friend_nick, email)
+            )
+            return cur.rowcount > 0
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+async def get_friends(email: str) -> list[dict]:
+    try:
+        conn = await get_db_connection()
+        async with conn.cursor(cursor_factory=DictCursor) as cur:
+            await cur.execute(
+                "SELECT friends FROM users WHERE email = %s",
+                (email,)
+            )
+            result = await cur.fetchone()
+            if result and result['friends']:
+                return [{'email': f[0], 'nick': f[1]} for f in result['friends']]
+            return []
+    except Exception:
+        return []
+    finally:
+        conn.close()

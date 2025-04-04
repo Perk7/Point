@@ -113,6 +113,68 @@ async def delete_user(email: str):
         raise HTTPException(status_code=404, detail="User not found")
     return {"message": "User deleted successfully"}
 
+@app.post("/users/email/{email}/friends")
+async def add_friend_by_email(email: str, friend_data: FriendData):
+    user = await user_crud.get_user_by_email(email)
+    if not user:
+        raise HTTPException(404, "User not found")
+    
+    success = await user_crud.add_friend(email, friend_data.friend_email, friend_data.friend_nick)
+    if not success:
+        raise HTTPException(400, "Failed to add friend")
+    return {"message": "Friend added successfully"}
+
+@app.post("/users/nickname/{nick}/friends")
+async def add_friend_by_nick(nick: str, friend_data: FriendData):
+    user = await user_crud.get_user_by_username(nick)
+    if not user:
+        raise HTTPException(404, "User not found")
+    
+    success = await user_crud.add_friend(user['email'], friend_data.friend_email, friend_data.friend_nick)
+    if not success:
+        raise HTTPException(400, "Failed to add friend")
+    return {"message": "Friend added successfully"}
+
+@app.delete("/users/email/{email}/friends")
+async def remove_friend_by_email(email: str, friend_data: FriendData):
+    user = await user_crud.get_user_by_email(email)
+    if not user:
+        raise HTTPException(404, "User not found")
+    
+    success = await user_crud.remove_friend(email, friend_data.friend_email, friend_data.friend_nick)
+    if not success:
+        raise HTTPException(400, "Failed to remove friend")
+    return {"message": "Friend removed successfully"}
+
+@app.delete("/users/nickname/{nick}/friends")
+async def remove_friend_by_nick(nick: str, friend_data: FriendData):
+    user = await user_crud.get_user_by_username(nick)
+    if not user:
+        raise HTTPException(404, "User not found")
+    
+    success = await user_crud.remove_friend(user['email'], friend_data.friend_email, friend_data.friend_nick)
+    if not success:
+        raise HTTPException(400, "Failed to remove friend")
+    return {"message": "Friend removed successfully"}
+
+@app.get("/users/email/{email}/friends")
+async def get_friends_by_email(email: str):
+    user = await user_crud.get_user_by_email(email)
+    if not user:
+        raise HTTPException(404, "User not found")
+    
+    friends = await user_crud.get_friends(email)
+    return {"friends": friends}
+
+@app.get("/users/nickname/{nick}/friends")
+async def get_friends_by_nick(nick: str):
+    user = await user_crud.get_user_by_username(nick)
+    if not user:
+        raise HTTPException(404, "User not found")
+    
+    friends = await user_crud.get_friends(user['email'])
+    return {"friends": friends}
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv('SERVER_PORT')))
