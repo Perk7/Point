@@ -109,14 +109,14 @@ services:
    container_name: front
    build: front
    ports:
-     - "${FRONT_PORT}:${FRONT_PORT}"
+   - "${FRONT_PORT}:${FRONT_PORT}"
    volumes:
-     - .:/app
-     - /app/front/app/node_modules
+   - .:/app
+   - /app/front/app/node_modules
    stdin_open: true
    tty: true
    networks:
-     - point
+   - point
 
 volumes:
   postgres_data:
