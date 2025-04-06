@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router';
 
 import useAuthStore from '../../store';
 
-import { Button } from '../../components/ui/Button';
-
-import styles from '../../global_styles/innerPages.module.css';
+import styles from './styles.module.css';
+import { NavBar } from '../../components/MainPage/NavBar';
+import { ChatsList } from '../../components/MainPage/ChatsList';
+import { ChatPage } from '../../components/MainPage/ChatPage';
 
 export default function MainPage() {
   const { email, setEmail, verifyToken, logOut } = useAuthStore()
@@ -24,8 +25,9 @@ export default function MainPage() {
 
   return (
     <div className={styles.page}>
-      <h1>Main page</h1>
-      <Button onClick={handleLogOut}>Log out</Button>
+      <NavBar />
+      <ChatsList />
+      <ChatPage />
     </div>
   );
 };

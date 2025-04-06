@@ -35,13 +35,12 @@ export async function checkCode(email: string, code: string) {
 export async function verifyToken(email: string, token: string) {
     let response
     try {
-        response = await axios.post(API_URL+'/verify-token', 
-            { email }, {
-                headers: { 
-                    Authorization: `Bearer ${token}`, 
-                    "Access-Control-Allow-Origin": "*",
-                }, 
-                withCredentials: true 
+        response = await axios.post(API_URL+'/verify-token', { email }, {
+            headers: { 
+                Authorization: `Bearer ${token}`, 
+                "Access-Control-Allow-Origin": "*",
+            }, 
+            withCredentials: true 
         })   
 
         return { status: true, token: response.data.access_token }
@@ -55,13 +54,12 @@ export async function verifyToken(email: string, token: string) {
 export async function verifyRegistartionToken(email: string, token: string) {
     let response
     try {
-        response = await axios.post(API_URL+'/verify-registration-token', 
-            { email }, {
-                headers: { 
-                    Authorization: `Bearer ${token}`, 
-                    "Access-Control-Allow-Origin": "*",
-                }, 
-                withCredentials: true 
+        response = await axios.post(API_URL+'/verify-registration-token', { email }, {
+            headers: { 
+                Authorization: `Bearer ${token}`, 
+                "Access-Control-Allow-Origin": "*",
+            }, 
+            withCredentials: true 
         })  
 
         return { status: true, token: response.data.access_token }

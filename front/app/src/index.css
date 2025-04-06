@@ -70,7 +70,7 @@ input[type=email], input[type=text], input[type=number] {
   &:focus,
   &:focus-visible {
     outline: 0;
-    box-shadow: inset #236aba 1px 1px 8px 4px;
+    box-shadow: inset #236aba 1px 1px 8px 2px;
 
     &:hover {
         background-color: var(--dark);

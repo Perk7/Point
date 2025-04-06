@@ -1,0 +1,6 @@
+.chatBlock {
+    height: 100dvh;
+    width: calc(100dvw - 35rem);
+    background: linear-gradient(to right, var(--dark), #15262c, #1a3038);
+    z-index: 0;
+}

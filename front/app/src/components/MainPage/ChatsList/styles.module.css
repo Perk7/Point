@@ -1,0 +1,118 @@
+.chatsBlock {
+    width: 28rem;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 10px 10px 30px #000;
+    z-index: 30;
+}
+
+.searchBlock {
+    display: flex;
+    position: relative;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+
+    width: 100%;
+    box-shadow: 0px 2px 30px #000;
+
+
+    h2 {
+        font-weight: normal;
+        font-size: 2rem;
+        cursor: default;
+    }
+
+    input {
+        width: 100%;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        margin-right: 1rem;
+
+        border: 1px solid var(--hover);
+    }
+
+    .clearSearchBtn {
+        position: absolute;
+        top: 0.35rem;
+        right: 0rem;
+        background-color: #fff0;
+
+        img {
+            width: 2rem;
+        }
+    }
+
+    button {
+        width: 2.5rem;
+        padding: 0;
+        margin: 1.5rem;
+        cursor: pointer;
+
+        &:hover {
+            img {
+                transition: .3s ease-in;
+                filter: invert(0.5);
+            }
+        }
+    }
+}
+
+.chatsList {
+    padding: 1rem 0;
+    margin: 0;
+    padding-left: 0;
+    height: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    li {
+        width: calc(94% - 1rem);
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+
+        padding: 1rem 0.5rem;
+        margin-bottom: 1rem;
+        border: 1px solid var(--light);
+        box-shadow: inset 10px 10px 30px #0c0c0c,
+            inset -10px -10px 30px #222222;
+        border-radius: 1rem;
+        transition: .3s ease-in;
+        cursor: pointer;
+
+        img {
+            width: 4rem;
+        }
+
+        &:hover {
+            background-color: #555;
+        }
+
+        &.active {
+            background-color: #555;
+            box-shadow: none;
+
+        }
+
+        .chatItemStatus {
+            width: 4rem;
+        }
+
+        .chatItemContent {
+            text-align: center;
+            max-width: 15rem;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .special {
+            color: var(--activity)
+        }
+    }
+}

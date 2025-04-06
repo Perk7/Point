@@ -31,7 +31,7 @@
 }
 
 .codeCellActive {
-    box-shadow: inset #236aba 1px 1px 8px 3px;
+    box-shadow: inset var(--activity) 1px 1px 8px 3px;
 }
 
 .codeInputWrapper:hover .codeCell {
