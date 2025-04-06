@@ -71,7 +71,7 @@ async def check_code(code_request: CodeRequest, response: Response):
             value=refresh_token,
             httponly=True,
             max_age=30 * 24 * 60 * 60,
-            samesite='none'
+            
         )
         
         await db_api.add_token(email, refresh_token)
@@ -91,7 +91,6 @@ async def renew_token(email: str, token: str, response: Response):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Refresh token or email is missing"
         )
-    
     is_token_saved = await db_api.check_token(email, token)
     if not is_token_saved['exists']:
         raise HTTPException(
@@ -105,8 +104,7 @@ async def renew_token(email: str, token: str, response: Response):
                 key="refresh_token",
                 value=new_refresh_token,
                 httponly=True,
-                max_age=30 * 24 * 60 * 60,
-                samesite='none'
+                max_age=30 * 24 * 60 * 60
         )
         
         await db_api.swap_token(email, token, new_refresh_token)
@@ -119,7 +117,7 @@ async def renew_token(email: str, token: str, response: Response):
         )
 
 @app.post("/verify-token")   
-async def check_access_token(request: AccessTokenRequest, response: Response, refresh_token: str|None = Cookie(None), authorization: str = Header()):
+async def check_access_token(request: AccessTokenRequest, response: Response, refresh_token: str|None = Cookie(default=None), authorization: str = Header()):
     try: 
         access_token = authorization.split(' ')[1]
         email = request.email
@@ -128,6 +126,7 @@ async def check_access_token(request: AccessTokenRequest, response: Response, re
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Bad request"
         )
+        
     decoded_token = auth_logic.check_token(email, access_token, 'access')
     if decoded_token == 'failed':   
         raise HTTPException(
@@ -139,7 +138,6 @@ async def check_access_token(request: AccessTokenRequest, response: Response, re
         return result
     if decoded_token == 'success':
         return {"access_token": access_token}
-    
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="You're not aouthorized"
@@ -184,7 +182,7 @@ async def registration(email: Annotated[str, Form()], nickname: Annotated[str, F
         value=refresh_token,
         httponly=True,
         max_age=30 * 24 * 60 * 60,
-        samesite='none'
+        
     )
     await db_api.add_token(email, refresh_token)
 
@@ -213,7 +211,7 @@ async def check_access_token(request: AccessTokenRequest, authorization: str = H
         )
 
 @app.get("/logout")
-async def logout(response: Response, email: str = Query(..., description="Email"), refresh_token: str|None = Cookie(None), authorization: str = Header()):
+async def logout(response: Response, email: str = Query(..., description="Email"), refresh_token: str|None = Cookie(default=None), authorization: str = Header()):
     try: 
         access_token = authorization.split(' ')[1]
     except Exception:
