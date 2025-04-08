@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="40"
+   height="40"
+   viewBox="0 0 40 40"
+   fill="none"
+   version="1.1"
+   id="svg15"
+   sodipodi:docname="dotmenu_icon.svg"
+   inkscape:version="1.2.2 (732a01da63, 2022-12-09)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview17"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="false"
+     inkscape:zoom="14.293103"
+     inkscape:cx="2.1688782"
+     inkscape:cy="23.507841"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="1272"
+     inkscape:window-y="340"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg15" />
+  <g
+     clip-path="url(#clip0_140_164)"
+     id="g8"
+     transform="matrix(1.2598656,0,0,1.1712907,15.951749,3.0084439)">
+    <circle
+       cx="3.5"
+       cy="3.5"
+       r="3.5"
+       fill="#d9d9d9"
+       id="circle2" />
+    <circle
+       cx="3.5"
+       cy="14.5"
+       r="3.5"
+       fill="#d9d9d9"
+       id="circle4" />
+    <circle
+       cx="3.5"
+       cy="25.5"
+       r="3.5"
+       fill="#d9d9d9"
+       id="circle6" />
+  </g>
+  <defs
+     id="defs13">
+    <clipPath
+       id="clip0_140_164">
+      <rect
+         width="7"
+         height="29"
+         fill="#ffffff"
+         id="rect10"
+         x="0"
+         y="0" />
+    </clipPath>
+  </defs>
+</svg>
