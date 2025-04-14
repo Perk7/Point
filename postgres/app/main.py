@@ -113,67 +113,70 @@ async def delete_user(email: str):
         raise HTTPException(status_code=404, detail="User not found")
     return {"message": "User deleted successfully"}
 
-@app.post("/users/email/{email}/friends")
-async def add_friend_by_email(email: str, friend_data: FriendData):
+@app.put("/users/{email}/friends")
+async def add_friend_by_email(email: str, friend: FriendData):
     user = await user_crud.get_user_by_email(email)
     if not user:
         raise HTTPException(404, "User not found")
     
-    success = await user_crud.add_friend(email, friend_data.friend_email, friend_data.friend_nick)
+    success = await user_crud.remove_friend(email, friend.friend_email)
+    if not success:
+        raise HTTPException(400, "Failed to edit friend")
+    success = await user_crud.add_friend(email, friend.friend_email, friend.friend_nick)
     if not success:
         raise HTTPException(400, "Failed to add friend")
-    return {"message": "Friend added successfully"}
-
-@app.post("/users/nickname/{nick}/friends")
-async def add_friend_by_nick(nick: str, friend_data: FriendData):
-    user = await user_crud.get_user_by_username(nick)
-    if not user:
-        raise HTTPException(404, "User not found")
     
-    success = await user_crud.add_friend(user['email'], friend_data.friend_email, friend_data.friend_nick)
-    if not success:
-        raise HTTPException(400, "Failed to add friend")
     return {"message": "Friend added successfully"}
 
-@app.delete("/users/email/{email}/friends")
-async def remove_friend_by_email(email: str, friend_data: FriendData):
+@app.delete("/users/{email}/friends/{friend}")
+async def remove_friend_by_email(email: str, friend: str):
     user = await user_crud.get_user_by_email(email)
     if not user:
         raise HTTPException(404, "User not found")
     
-    success = await user_crud.remove_friend(email, friend_data.friend_email, friend_data.friend_nick)
+    success = await user_crud.remove_friend(email, friend)
     if not success:
         raise HTTPException(400, "Failed to remove friend")
     return {"message": "Friend removed successfully"}
 
-@app.delete("/users/nickname/{nick}/friends")
-async def remove_friend_by_nick(nick: str, friend_data: FriendData):
-    user = await user_crud.get_user_by_username(nick)
+@app.put("/users/{email}/friends/edit")
+async def edit_friend_by_email(email: str, friend: FriendData):
+    user = await user_crud.get_user_by_email(email)
     if not user:
         raise HTTPException(404, "User not found")
     
-    success = await user_crud.remove_friend(user['email'], friend_data.friend_email, friend_data.friend_nick)
+    success = await user_crud.remove_friend(email, friend.friend_email)
     if not success:
-        raise HTTPException(400, "Failed to remove friend")
-    return {"message": "Friend removed successfully"}
+        raise HTTPException(400, "Failed to edit friend")
+    success = await user_crud.add_friend(email, friend.friend_email, friend.friend_nick)
+    if not success:
+        raise HTTPException(400, "Failed to add friend")
+    
+    return {"message": "Friend edited successfully"}
 
-@app.get("/users/email/{email}/friends")
+@app.get("/users/{email}/friends")
 async def get_friends_by_email(email: str):
     user = await user_crud.get_user_by_email(email)
     if not user:
         raise HTTPException(404, "User not found")
     
     friends = await user_crud.get_friends(email)
+    
     return {"friends": friends}
 
-@app.get("/users/nickname/{nick}/friends")
-async def get_friends_by_nick(nick: str):
-    user = await user_crud.get_user_by_username(nick)
+@app.get("/users/search/{pattern}")
+async def search_users(pattern: str):
+    users = await user_crud.search_user(pattern)
+    return {"users": users}
+
+@app.get("/users/similar/{email}")
+async def get_suggested_by_email(email: str):
+    user = await user_crud.get_user_by_email(email)
     if not user:
         raise HTTPException(404, "User not found")
     
-    friends = await user_crud.get_friends(user['email'])
-    return {"friends": friends}
+    users = await user_crud.get_similar_users(email)
+    return {"users": users}
 
 if __name__ == "__main__":
     import uvicorn

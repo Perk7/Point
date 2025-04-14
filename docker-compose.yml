@@ -102,6 +102,7 @@ services:
       DB_HOST: ${DB_HOST}
       MAIL_HOST: ${MAIL_HOST}
       FRONT_HOST: ${FRONT_HOST}
+      MSG_BACK_HOST: ${MSG_BACK_HOST}
       PORT: ${BACK_AUTH_PORT}
     networks:
       - point

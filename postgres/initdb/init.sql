@@ -1,5 +1,5 @@
 CREATE TYPE pair AS (
-    email VARCHAR(20),
+    email VARCHAR(50),
     nick VARCHAR(20)
 );
 

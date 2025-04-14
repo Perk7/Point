@@ -4,7 +4,21 @@ export const engilshMain = {
     "Tasks": "Tasks",
     "Calendar": "Calendar",
     "Search": "Search",
-    "Message": "Message"
+    "Message": "Message",
+    'Start chating': 'Start chating',
+    'Selected': 'Selected',
+    'Nothing not found': 'Nothing not found',
+    "Can be familiar": "Can be familiar",
+    'Search for username/e-mail': 'Search for username/e-mail',
+    'Yes': 'Yes',
+    "Add": 'Add',
+    'with username': "with username",
+    'Edit': "Edit",
+    "Save" : 'Save',
+    "Remove": "Remove",
+    'from selected': 'from selected',
+    'Search users error': 'Search users error',
+    "Error load selected": "Error load selected"
 }
 
 export const russianMain = {
@@ -13,5 +27,19 @@ export const russianMain = {
     "Tasks": "Задачи",
     "Calendar": "Календарь",
     "Search": "Поиск",
-    "Message": "Сообщение"
+    "Message": "Сообщение",
+    'Start chating': 'Начни общение',
+    'Selected': 'Избранные',
+    'Nothing not found': "Ничего не найдено",
+    "Can be familiar": 'Возможно знакомы',
+    'Search for username/e-mail': 'Поиск по имени/e-mail',
+    "Yes": 'Да',
+    "Add": 'Добавить',
+    'with username': "с именем",
+    'Edit': "Изменить",
+    "Save" : 'Сохранить',
+    "Remove": "Убрать",
+    'from selected': 'из избранного',
+    'Search users error': 'Ошибка поиска пользователей',
+    "Error load selected": "Ошибка загрузки избранных"
 }

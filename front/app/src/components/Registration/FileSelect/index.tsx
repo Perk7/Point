@@ -30,7 +30,7 @@ export const FileSelect: React.FC<FileSelectProps> = ({ setImageSrc, type, setEr
       }
       
       const options = {
-        maxSizeMB: 0.2,
+        maxSizeMB: 0.05,
         useWebWorker: true
       }
 

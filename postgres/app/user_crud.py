@@ -160,10 +160,10 @@ async def add_friend(email: str, friend_email: str, friend_nick: str) -> bool:
             await cur.execute(
                 """
                 UPDATE users 
-                SET friends = array_append(friends, ROW(%s, %s)::pair) 
+                SET friends = array_append(friends, ROW(%s,%s)::pair) 
                 WHERE email = %s
                 """,
-                (friend_email, friend_nick, email)
+                (friend_email, friend_nick, email,)
             )
             return cur.rowcount > 0
     except Exception:
@@ -171,17 +171,24 @@ async def add_friend(email: str, friend_email: str, friend_nick: str) -> bool:
     finally:
         conn.close()
 
-async def remove_friend(email: str, friend_email: str, friend_nick: str) -> bool:
+async def remove_friend(email: str, friend_email: str) -> bool:
     try:
         conn = await get_db_connection()
         async with conn.cursor() as cur:
             await cur.execute(
                 """
                 UPDATE users 
-                SET friends = array_remove(friends, ROW(%s, %s)::pair) 
-                WHERE email = %s
+                SET friends = COALESCE(
+                    (
+                    SELECT array_agg(friend)
+                    FROM unnest(friends) AS friend
+                    WHERE friend.email <> %s
+                    ),
+                    ARRAY[]::pair[]
+                )
+                WHERE email = %s;
                 """,
-                (friend_email, friend_nick, email)
+                (friend_email, email)
             )
             return cur.rowcount > 0
     except Exception:
@@ -194,12 +201,81 @@ async def get_friends(email: str) -> list[dict]:
         conn = await get_db_connection()
         async with conn.cursor(cursor_factory=DictCursor) as cur:
             await cur.execute(
-                "SELECT friends FROM users WHERE email = %s",
-                (email,)
+                """
+                SELECT f.email, f.username, u2.avatar
+                FROM users u
+                CROSS JOIN LATERAL unnest(u.friends) AS f(email, username)
+                JOIN users u2 ON u2.email = f.email
+                WHERE u.email = %s;
+                """,
+                (email, )
             )
-            result = await cur.fetchone()
-            if result and result['friends']:
-                return [{'email': f[0], 'nick': f[1]} for f in result['friends']]
+            result = await cur.fetchall()
+            
+            if result:
+                return [{'email': f[0], 'username': f[1], 'avatar': f[2]} for f in result]
+            return []
+    except Exception:
+        return []
+    finally:
+        conn.close()
+        
+async def search_user(pattern: str) -> list[dict]:
+    try:
+        conn = await get_db_connection()
+        async with conn.cursor(cursor_factory=DictCursor) as cur:
+            await cur.execute(
+                """
+                SELECT email, username, avatar FROM users
+                WHERE username ILIKE '%%' || %s || '%%' OR email = %s LIMIT 25;
+                """,
+                (pattern, pattern)
+            )
+            result = await cur.fetchall()
+            if result:
+                return [{'email': f[0], 'username': f[1], 'avatar': f[2]} for f in result]
+            return []
+    except Exception:
+        return []
+    finally:
+        conn.close()
+        
+async def get_similar_users(email: str) -> list[dict]:
+    try:
+        conn = await get_db_connection()
+        async with conn.cursor(cursor_factory=DictCursor) as cur:
+            await cur.execute(
+                """
+                WITH target_friends AS (
+                    SELECT (unnest(friends)).email AS friend_email
+                    FROM users
+                    WHERE email = %s
+                ),
+                friends_of_friends AS (
+                    -- Для каждого друга целевого пользователя извлекаем их избранных (email кандидатов)
+                    SELECT (unnest(u.friends)).email AS candidate_email,
+                        tf.friend_email AS source_friend
+                    FROM users u
+                    JOIN target_friends tf ON u.email = tf.friend_email
+                ),
+                candidates AS (
+                    -- Группируем кандидатов и выбираем тех, кто встречается хотя бы у двух разных друзей
+                    SELECT candidate_email
+                    FROM friends_of_friends
+                    GROUP BY candidate_email
+                    HAVING COUNT(DISTINCT source_friend) >= 2
+                )
+                SELECT u.email, u.username, u.avatar
+                FROM users u
+                JOIN candidates c ON u.email = c.candidate_email
+                WHERE u.email NOT IN (SELECT friend_email FROM target_friends)
+                LIMIT 25;
+                """,
+                (email, )
+            )
+            result = await cur.fetchall()
+            if result:
+                return [{'email': f[0], 'username': f[1], 'avatar': f[2]} for f in result]
             return []
     except Exception:
         return []

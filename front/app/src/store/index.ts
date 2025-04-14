@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+
 import { sendCode, checkCode, verifyRegistartionToken, verifyToken, registration, logOut } from '../api/auth';
+import { getFriends, addFriend, removeFriend, editFriend, searchUsers, getSimilarUsers } from '../api/friends'
+import { chatItem, friendItem } from '../types/chats';
 
 interface localState {
   email: string,
@@ -19,12 +22,24 @@ interface localState {
 interface sessionState {
   codeSent: number,
   avatar: boolean,
+  chatList: Array<chatItem>;
+  friends: Array<friendItem>;
 
   setAvatar: (avatar: Blob|null) => void
   getAvatar: () => Blob|null
   clearCode: () => void;
   sendCode: (email: string) => Promise<void>
+
+  updateChatList: () => Promise<void>;
+  updateFriendsList: () => Promise<void>;
+  addFriend: (friend: { email: string, username: string }) => Promise<void>;
+  removeFriend: (friendEmail: string) => Promise<void>;
+  editFriend: (friend: { email: string, username: string }) => Promise<void>;
+  getSimilarUsers: () => Promise<Array<friendItem>>;
+  searchUsers: (pattern: string) => Promise<Array<friendItem>>;
 }
+
+type authState = localState & sessionState;
 
 const useLocalStore = create(
   persist(
@@ -81,11 +96,67 @@ const useLocalStore = create(
 
 const useSessionStore = create(
   persist(
-    (set, get) => ({
+    (set: (partial: Partial<authState>) => void, get) => ({
       codeSent: 0,
       avatar: false,
+      chatList: [],
+      friends: [],
 
       clearCode: () => set({ codeSent: 0 }),
+
+      updateChatList: async () => {
+      },
+
+      getSimilarUsers: async () => {
+        const localState = useLocalStore.getState()
+        const result = await getSimilarUsers(localState.email, localState.token)
+        if (!result.status) throw new Error(result.msg)  
+        set({ token: result.token })
+        return result.users
+      },
+
+      searchUsers: async (pattern)  => {
+        const localState = useLocalStore.getState()
+        const result = await searchUsers(localState.email, pattern, localState.token)
+        if (!result.status) throw new Error(result.msg)  
+        set({ token: result.token })
+        const users = result.users.filter((user: friendItem) => 
+          !get().friends.find(item => item.email === user.email) &&
+          user.email !== localState.email
+        )
+        return users
+      },
+
+      updateFriendsList: async () => {
+        const localState = useLocalStore.getState()
+        const result = await getFriends(localState.email, localState.token)
+        if (!result.status) throw new Error(result.msg)  
+        set({ friends: result.friends, token: result.token })
+      },
+
+      addFriend: async (friend) => {
+        const localState = useLocalStore.getState()
+        const result = await addFriend(localState.email, friend, localState.token)
+        if (!result.status) throw new Error(result.msg)  
+        set({ token: result.token })
+        await get().updateFriendsList()
+      },
+
+      removeFriend: async (friendEmail) => {
+        const localState = useLocalStore.getState()
+        const result = await removeFriend(localState.email, friendEmail, localState.token)
+        if (!result.status) throw new Error(result.msg)  
+        set({ token: result.token })
+        await get().updateFriendsList()
+      },
+
+      editFriend: async (friend) => {
+        const localState = useLocalStore.getState()
+        const result = await editFriend(localState.email, friend, localState.token)
+        if (!result.status) throw new Error(result.msg)  
+        set({ token: result.token })
+        await get().updateFriendsList()
+      },
 
       setAvatar: (avatar: Blob|null) => {
         sessionStorage.removeItem('avatar')
@@ -151,7 +222,7 @@ const useAuthStore = () => {
   return {
     ...useLocalStore(),
     ...useSessionStore(),
-  };
+  } as authState;
 };
 
 export default useAuthStore;

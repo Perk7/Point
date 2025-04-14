@@ -1,4 +1,4 @@
-import { useState, Dispatch, SetStateAction, useEffect } from 'react';
+import { useState, Dispatch, SetStateAction, useEffect, ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PulseLoader } from 'react-spinners';
@@ -60,6 +60,11 @@ export const Control: React.FC<ControlProps> = ({ setImageSrc }) => {
     setError('')
   }
 
+  function handleSetNick(value: string) {
+    if (value.match(/^[A-Za-zА-Яа-яЁё0-9_-]+$/gi) || !value)
+      setNick(value)
+  }
+
   return (
     <div className={styles.contentBlock}>
         <div className={styles.avatarBlock}>
@@ -76,7 +81,7 @@ export const Control: React.FC<ControlProps> = ({ setImageSrc }) => {
           <TextInput 
             placeholder={t('Enter nickname')}
             value={nick} 
-            onChange={setNick}
+            onChange={handleSetNick}
             maxLength={15}  
           />
           {loader 

@@ -17,6 +17,10 @@
     display: inline-block;
 }
 
+.brightness {
+    filter: brightness(2.5);
+}
+
 @media screen and (max-width: 750px) {
     .alert {
         font-size: 0.9rem;

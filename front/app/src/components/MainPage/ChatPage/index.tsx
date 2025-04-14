@@ -1,6 +1,6 @@
-import { ChatInfoCard } from '../ChatInfoCard';
-import { Message } from '../Message';
-import { NewMsgBlock } from '../NewMsgBlock';
+import { ChatInfoCard } from './ChatInfoCard';
+import { Message } from './Message';
+import { NewMsgBlock } from './NewMsgBlock';
 
 import styles from './styles.module.css';
 

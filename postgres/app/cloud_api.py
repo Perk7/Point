@@ -64,7 +64,7 @@ class CloudApi:
                 url = await s3.generate_presigned_url(
                     'get_object',
                     Params={'Bucket': self.bucket, 'Key': key},
-                    ExpiresIn=3600*48
+                    ExpiresIn=3600*24*365*10
                 )
                 return url
             else:
