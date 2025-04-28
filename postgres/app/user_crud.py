@@ -30,6 +30,31 @@ async def get_user_by_email(email: str) -> tuple|None:
     finally:
         conn.close()
 
+
+async def get_users_list(emails: list[str]) -> list[dict] | None:
+    if not emails:
+        return None 
+
+    placeholders = ','.join(['%s'] * len(emails))
+    query = f"""
+        SELECT id,
+               username,
+               email,
+               avatar
+        FROM users
+        WHERE email IN ({placeholders})
+    """
+
+    try:
+        conn = await get_db_connection()
+        async with conn.cursor(cursor_factory=DictCursor) as cur:
+            await cur.execute(query, tuple(emails))
+            results = await cur.fetchall()
+            object_results = [{'username': item[1], 'email': item[2], 'avatar': item[3]} for item in results]
+            return object_results if object_results else None
+    finally:
+        await conn.close()
+        
 async def get_user_by_username(username: str) -> tuple|None:
     try:
         conn = await get_db_connection()

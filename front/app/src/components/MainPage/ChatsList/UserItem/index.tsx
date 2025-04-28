@@ -1,13 +1,15 @@
-import { useRef } from 'react';
+import { MouseEvent, useRef } from 'react';
 
 import { friendItem, friendToolMode } from '../../../../types/chats';
+import useAuthStore from '../../../../store';
 
 import addIcon from '../../../../assets/images/add_icon.svg';
 import editIcon from '../../../../assets/images/edit_icon.svg';
 import deleteIcon from '../../../../assets/images/bin_icon.svg';
 
-import styles from './styles.module.css';
 import { Avatar } from '../../../ui/Avatar';
+
+import styles from './styles.module.css';
 
 type UserItemProps = {
   name: string,
@@ -22,16 +24,38 @@ type UserItemProps = {
 export const UserItem: React.FC<UserItemProps> = ({ 
   name, email, avatar, setUser, setMode, lastVisited='', friend=false 
 }) => {                     
-
+  const { selectUserChat, selectChat, selectedUserChat, email: ownEmail } = useAuthStore()
   const itemRef = useRef<HTMLLIElement>(null)
   
-  function handleClick(mode: friendToolMode) {
+  function handleClick(mode: friendToolMode, event: MouseEvent) {
+    event.stopPropagation()
     setMode(mode); 
     setUser({username: name, email})
   }
 
+  function handleSelect() {
+    selectUserChat({
+      members: [
+        {
+          username: name,
+          email,
+          avatar
+        },
+        {
+          username: '',
+          email: ownEmail
+        }
+      ]
+    })
+    selectChat(undefined)
+  }
+
+  function checkIsSelected() {
+    return selectedUserChat?.members[0].email === email
+  }
+
   return (
-    <li ref={itemRef} className={styles.item}>
+    <li ref={itemRef} className={`${styles.item} ${checkIsSelected() ? styles.itemSelected : ''}`} onClick={handleSelect}>
       <div className={styles.infoBlock}>
         <Avatar avatar={avatar} />
         {lastVisited 
@@ -46,16 +70,16 @@ export const UserItem: React.FC<UserItemProps> = ({
         {friend
         ? <> 
           <button 
-            onClick={() => handleClick('edit')} 
+            onClick={handleClick.bind({}, 'edit')} 
             data-tooltip-id='tooltipUser'
           ><img src={editIcon} alt="Edit" /></button>
           <button 
-            onClick={() => handleClick('remove')} 
+            onClick={handleClick.bind({}, 'remove')} 
             data-tooltip-id='tooltipUser'
           ><img src={deleteIcon} alt="Delete" /></button>
         </> 
         : <button 
-            onClick={() => handleClick('add')} 
+            onClick={handleClick.bind({}, 'add')} 
             data-tooltip-id='tooltipUser'
           ><img src={addIcon} alt="Add" /></button>
         }

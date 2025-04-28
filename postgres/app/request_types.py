@@ -20,3 +20,6 @@ class SwapTokenRequest(BaseModel):
 class FriendData(BaseModel):
     friend_email: str
     friend_nick: str
+    
+class UsersListRequest(BaseModel):
+    users: list[str]

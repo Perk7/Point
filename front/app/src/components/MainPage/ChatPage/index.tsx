@@ -1,30 +1,43 @@
+import { useTranslation } from 'react-i18next';
+import { useEffect, useState, useRef } from 'react';
+import { TooltipRefProps } from 'react-tooltip';
+
+import useAuthStore from '../../../store';
+import { messageControlType } from '../../../types/chats';
+
 import { ChatInfoCard } from './ChatInfoCard';
-import { Message } from './Message';
+import { MessagesList } from './MessagesList';
+import { MessageTooltip } from './MessageTooltip';
 import { NewMsgBlock } from './NewMsgBlock';
 
 import styles from './styles.module.css';
 
 export const ChatPage: React.FC = () => {
+  const { selectedChat, selectedUserChat, selectedMessages, watchMessageList } = useAuthStore()
+  const [messageControl, setMessageControl] = useState<messageControlType>({ add: () => {}, update: () => {}, remove: () => {}})
+  const { t } = useTranslation()
+  const tooltipRef = useRef<TooltipRefProps>(null)
+
+  useEffect(() => {
+    if (messageControl.ws)
+      messageControl.ws.close()
+
+    setMessageControl(watchMessageList())
+
+    return () => {
+      if (messageControl.ws)
+        messageControl.ws.close()
+    }
+  }, [selectedChat])
 
   return (
     <div className={styles.chatBlock}>
-      <ChatInfoCard name='User_1' status='Был в сети 20:12' />
-      <div className={styles.messagesBlock}>
-        <Message 
-          time={1744102713673} isOpp 
-          text={`Hello, whas'up?`} 
-        />
-        <Message 
-          time={1744102513673} 
-          text={`There is a good way`} 
-        />
-        <Message 
-          time={1744102113673} 
-          text={`I'll have 2 number 9s,\na number 9 large,\na number 6 with extra dip,\na number 7,\ntwo numbers 45s,\none with cheese,\nand a large soda`} 
-        />
-        <div className={styles.messagesTime}>6 апреля</div>
-      </div>
-      <NewMsgBlock />
+      {(selectedChat || selectedUserChat) ? <>
+        <ChatInfoCard />
+        <MessagesList messages={selectedChat ? selectedMessages : []} tooltipRef={tooltipRef} />
+        <NewMsgBlock control={messageControl} />
+      </> : <h1 className={styles.chatBlockTitle}>{t('Select chat')}</h1>}
+      <MessageTooltip ref={tooltipRef} control={messageControl} />
     </div>
   );
 }

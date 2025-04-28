@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 
 import useAuthStore from '../../../../store';
-import { chatItem, chatListMode, friendItem } from '../../../../types/chats';
+import { Chat, chatListMode, friendItem } from '../../../../types/chats';
 import { useDebounce } from '../../../../hooks/useDebounce';
 
 import { IconButton } from '../../../ui/IconButton';
@@ -19,8 +19,8 @@ type SearchBlockProps = {
   setMode: (arg: 'default'|'search'|'new') => void,
   searchString: string,
   setSearchString: (value: string) => void,
-  chatList: Array<chatItem>,
-  setFoundChats: (value: Array<chatItem>) => void,
+  chatList: Array<Chat>,
+  setFoundChats: (value: Array<Chat>) => void,
   setFoundUsers: (value: Array<friendItem>|null) => void,
   setLoading: (value: boolean) => void,
   setError: (value: string) => void

@@ -2,17 +2,18 @@ from typing import List, Optional
 from pydantic import BaseModel, EmailStr, HttpUrl, Field
 
 class Chat(BaseModel):
-    id: int
     members: List[EmailStr]
-
+    name: Optional[str] = None
+    avatar: Optional[HttpUrl] = None
+    lastUpdated: Optional[int] = None
+    
 class Message(BaseModel):
-    id: int
-    chatid: int
     time: int
+    chatId: int
     sender: EmailStr
     text: Optional[str] = None
     media: Optional[List[HttpUrl]] = []
-    status: str = Field(..., pattern="^(sending|sent|read|error)$")
+    read: List[EmailStr]
     reply: Optional[int] = None
     changed: bool
     resend: Optional[int] = None

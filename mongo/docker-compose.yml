@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  mongo:
+    build:
+      context: .
+      dockerfile: Dockerfile-mongo
+    container_name: mongodb-container
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:  
+      test: ["CMD", "mongosh", "--eval", "db.runCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile-api
+    container_name: fastapi-container
+    ports:
+      - "8009:8009"
+    environment:
+      PORT: ${MONGO_PORT}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:

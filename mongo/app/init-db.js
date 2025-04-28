@@ -1,29 +1,17 @@
 db = db.getSiblingDB("Chatsnmessages")
-/*
-Chat 
-- id: int
-- members [...email(str)] 
 
-Message
-- id: int
-- chatid: int
-- time: timestamp(int)
-- sender: email(str)
-- text: str | null
-- media: [...link(str)] | null
-- status: sending/sent/read/error
-- reply: id | null
-- changed: boolean
-- resend: id | null
-*/
 db.createCollection("chats", {
+    changeStreamPreAndPostImages: { enabled: true },
     validator: {
       $jsonSchema: {
         bsonType: "object",
-        required: ["id", "members"],
+        required: ["members"],
         properties: {
-          id: {
-            bsonType: "int",
+          name: {
+            bsonType: ["string", "null"],
+          },
+          avatar: {
+            bsonType: ["string", "null"],
           },
           members: {
             bsonType: "array",
@@ -31,6 +19,9 @@ db.createCollection("chats", {
               bsonType: "string",
               description: "emails"
             }
+          },
+          lastUpdated: {
+            bsonType: ["int", "null"],
           }
         }
       }
@@ -38,14 +29,12 @@ db.createCollection("chats", {
   });
 
 db.createCollection("messages",{
+    changeStreamPreAndPostImages: { enabled: true },
     validator:{
         $jsonSchema:{
             bsonType: "object",
-            required: ["id","chatid","time","sender","text","media","status","reply","changed","resend"],
+            required: ["chatid","time","sender","read","changed"],
             properties: {
-                id: {
-                    bsonType: "int",
-                },
                 chatid: {
                     bsonType: "int",
                 },
@@ -64,9 +53,12 @@ db.createCollection("messages",{
                         bsonType: "string",
                     }
                 },
-                status:{
-                    bsonType: "string",
-                    enum: ["sending", "sent", "read", "error"],
+                read:{
+                    bsonType: "array",
+                    items: {
+                        bsonType: "string",
+                        description: "emails"
+                    }
                 },
                 reply:{
                     bsonType: ["int","null"],

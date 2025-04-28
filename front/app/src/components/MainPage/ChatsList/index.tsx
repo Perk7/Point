@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { SearchBlock } from './SearchBlock';
 import { SelectedTooltip } from './SelectedTooltip';
 
-import { chatItem, chatListMode, friendItem, friendToolMode } from '../../../types/chats';
+import { Chat, chatListMode, friendItem, friendToolMode } from '../../../types/chats';
 import useAuthStore from '../../../store';
 
 import styles from './styles.module.css';
@@ -16,10 +16,9 @@ import { SearchList } from './SearchList';
 
 export const ChatsList: React.FC = () => { 
   const { t } = useTranslation()
-  const {friends, updateFriendsList, getSimilarUsers } = useAuthStore()
+  const {friends, updateFriendsList, getSimilarUsers, chatList, watchChatList } = useAuthStore()
 
-  const [chatList, setChatList] = useState<Array<chatItem>>([])
-  const [foundChats, setFoundChats] = useState<Array<chatItem>>([])
+  const [foundChats, setFoundChats] = useState<Array<Chat>>([])
   const [foundUsers, setFoundUsers] = useState<Array<friendItem>|null>(null)
   const [suggested, setSuggested] = useState<Array<friendItem>>([])
 
@@ -32,11 +31,12 @@ export const ChatsList: React.FC = () => {
   const [error, setError] = useState('')
   const [isLoading, setLoading] = useState(true)
 
+  useEffect(() => { watchChatList() }, [])
+
   useEffect(() => {
     switch (mode) {
       case 'default':
         setLoading(true)
-        setChatList([])
         setLoading(false)
         break;
       case 'new':

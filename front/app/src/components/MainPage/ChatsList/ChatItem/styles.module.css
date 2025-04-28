@@ -33,11 +33,13 @@
 
     .chatItemContent {
         text-align: center;
-        max-width: 15rem;
+        width: calc(100% - 2rem);
+        margin-left: 2rem;
 
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+        text-align: left;
     }
 
     .special {

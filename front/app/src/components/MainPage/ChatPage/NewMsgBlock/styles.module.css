@@ -7,6 +7,7 @@
 
 .newMsgBlock {
     display: flex;
+    position: sticky;
     flex-direction: row;
     align-items: flex-end;
 

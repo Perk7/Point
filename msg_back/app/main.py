@@ -15,9 +15,6 @@ app.add_middleware(
     allow_headers=["Access-Control-Allow-Headers", 'Content-Type', 'Authorization', 'Access-Control-Allow-Origin']
 )
 
-MONGO_API_URL = os.getenv('MONGO_API_HOST')
-POSTGRES_API_URL = os.getenv('DB_HOST')
-
 app.include_router(friends.router, prefix='')
 app.include_router(search.router, prefix='')
 app.include_router(chats.router, prefix='')

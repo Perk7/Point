@@ -68,7 +68,7 @@ export const SelectedTooltip: React.FC<SelectedTooltipProps> = ({ email, name, m
   }
 
   return (<>
-    <Tooltip 
+    <Tooltip
       id='tooltipUser' openOnClick 
       clickable place='bottom-start' 
       offset={15} wrapper='div'

@@ -13,7 +13,7 @@ load_dotenv()
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[ os.getenv('BACK_AUTH_HOST'), os.getenv('BACK_MSG_HOST') ],
+    allow_origins=[ os.getenv('BACK_AUTH_HOST'), os.getenv('BACK_MSG_HOST'), os.getenv("MONGO_API_HOST")],
     allow_credentials=True, allow_methods=["*"], allow_headers=["*"]
 )
 
@@ -29,6 +29,14 @@ async def get_user_by_email(email: str):
     if 'token' in result:
         del result['token']
     return result
+
+@app.post("/users/email")
+async def get_users_list(request: UsersListRequest):
+    users = await user_crud.get_users_list(request.users)
+    if not users:
+        raise HTTPException(status_code=404, detail="Users not found")
+    
+    return {'users': users}
 
 @app.get("/users/nickname/{nick}")
 async def get_user_by_nickname(nick: str):

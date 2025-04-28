@@ -1,0 +1,35 @@
+.messagesBlock {
+    margin: 0 0 1rem;
+    flex: 1 1 auto; 
+    padding: 6rem 0 0.5rem;
+    border-bottom: 1px solid var(--light);
+    overflow-y: auto;
+    width: calc(100% - 4rem);
+    max-width: 1000px;
+
+    display: flex;
+    flex-direction: column-reverse;
+
+    &::-webkit-scrollbar {
+      width: 0;
+    }
+}
+
+.messagesTime {
+    align-self: center;
+    text-align: center;
+
+    margin: 1rem 0;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    color: var(--light);
+    background-color: #111a;
+
+    box-shadow: 0px 5px 15px #0f0f0f;
+}
+
+.chatBlockTitle {
+    margin-top: 5rem;
+    text-align: center;
+    margin-bottom: 5rem;
+}

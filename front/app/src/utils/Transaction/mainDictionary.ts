@@ -16,9 +16,22 @@ export const engilshMain = {
     'Edit': "Edit",
     "Save" : 'Save',
     "Remove": "Remove",
+    "Copy": "Copy",
+    "Delete": "Delete",
     'from selected': 'from selected',
     'Search users error': 'Search users error',
-    "Error load selected": "Error load selected"
+    "Error load selected": "Error load selected",
+    'Create a group': 'Create a group',
+    'nametitle': "Name",
+    'cannot create group': "Failed to create a group",
+    'membersk': 'member',
+    'memberska': 'members',
+    'memberskov': 'members',
+    'Select chat': 'Select chat',
+    "There's no messages yet": `There's no messages yet`,
+    'today': 'Today',
+    'yesterday': 'Yesterday',
+    'You': 'You',
 }
 
 export const russianMain = {
@@ -39,7 +52,20 @@ export const russianMain = {
     'Edit': "Изменить",
     "Save" : 'Сохранить',
     "Remove": "Убрать",
+    "Copy": "Копировать",
+    "Delete": "Удалить",
     'from selected': 'из избранного',
     'Search users error': 'Ошибка поиска пользователей',
-    "Error load selected": "Ошибка загрузки избранных"
+    "Error load selected": "Ошибка загрузки избранных",
+    'Create a group': 'Создать группу',
+    'nametitle': "Название",
+    'cannot create group': "Не удалось создать группу",
+    'membersk': 'участник',
+    'memberska': 'участника',
+    'memberskov': 'участников',
+    'Select chat': 'Выберите чат',
+    "There's no messages yet": `Здесь пока нет сообщений`,
+    'today': 'Сегодня',
+    'yesterday': 'Вчера',
+    'You': "Вы"
 }

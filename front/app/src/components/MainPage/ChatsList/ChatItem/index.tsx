@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import defaultAvatar from '../../../../assets/images/default_avatar.svg';
+import useAuthStore from '../../../../store';
 
 import styles from './styles.module.css';
 
 type ChatItemProps = {
+  _id: string,
   name: string,
   message: string,
   avatar?: string,
-  isActive?: boolean,
   isSpecial?: boolean
 }
 
-export const ChatItem: React.FC<ChatItemProps> = ({ name, message, avatar, isActive, isSpecial }) => {
+export const ChatItem: React.FC<ChatItemProps> = ({ _id, name, message, avatar='', isSpecial=false }) => {
+  const { selectedChat, selectChat } = useAuthStore()
   const [loaded, setLoaded] = useState(false)
 
   return (  
-    <li className={`${styles.item} ${isActive ? styles.active : ""}`}>
+    <li onClick={() => selectChat(_id)} className={`${styles.item} ${selectedChat?._id === _id ? styles.active : ""}`}>
       {!loaded && <img src={defaultAvatar} alt="Avatar" />}
       <img src={avatar} alt="Avatar" onLoad={() => {setLoaded(true)}} hidden={!loaded} />
       <div className={styles.chatItemContent}>

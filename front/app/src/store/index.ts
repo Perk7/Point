@@ -3,7 +3,8 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 
 import { sendCode, checkCode, verifyRegistartionToken, verifyToken, registration, logOut } from '../api/auth';
 import { getFriends, addFriend, removeFriend, editFriend, searchUsers, getSimilarUsers } from '../api/friends'
-import { chatItem, friendItem } from '../types/chats';
+import { Chat, CreatingChat, friendItem, Message, messageControlType } from '../types/chats';
+import { connectChatListSocket, createChat, deleteChat, connectChatSocket } from '../api/chats';
 
 interface localState {
   email: string,
@@ -22,15 +23,28 @@ interface localState {
 interface sessionState {
   codeSent: number,
   avatar: boolean,
-  chatList: Array<chatItem>;
+  chatList: Array<Chat>;
   friends: Array<friendItem>;
+  selectedChat?: Chat;
+  selectedMessages: Message[];
+  selectedUserChat?: Chat;
+  tooltipMessage: Message|null;
 
   setAvatar: (avatar: Blob|null) => void
   getAvatar: () => Blob|null
   clearCode: () => void;
   sendCode: (email: string) => Promise<void>
 
-  updateChatList: () => Promise<void>;
+  watchMessageList: () => messageControlType;
+  setTooltipMessage: (value: Message|null) => void;
+
+  watchChatList: () => void;
+  createChat: (chat: CreatingChat) => Promise<string>;
+  deleteChat: (chat_id: number) => Promise<void>;
+
+  selectChat: (id: string|undefined) => void;
+  selectUserChat: (pseudoChat: Chat|undefined) => void;
+
   updateFriendsList: () => Promise<void>;
   addFriend: (friend: { email: string, username: string }) => Promise<void>;
   removeFriend: (friendEmail: string) => Promise<void>;
@@ -101,10 +115,85 @@ const useSessionStore = create(
       avatar: false,
       chatList: [],
       friends: [],
+      selectedChat: undefined,
+      selectedMessages: [],
+      selectedUserChat: undefined,
+      tooltipMessage: null,
+
+      setTooltipMessage: (value) => set({ tooltipMessage: value }),
 
       clearCode: () => set({ codeSent: 0 }),
+      selectChat: (id) => {
+        if (id === undefined) {
+          set({ selectedChat: undefined })
+          return
+        } 
+        for (const i of get().chatList) {
+          if (i._id === id) set({ selectedChat: i })
+        }
+      },
 
-      updateChatList: async () => {
+      selectUserChat: (pseudoChat) => set({ selectedUserChat: pseudoChat, selectedMessages: pseudoChat ? get().selectedMessages : undefined }),
+
+      watchChatList: () => {
+        const localState = useLocalStore.getState()
+        connectChatListSocket(localState.email, {
+          onInit: (chats) => {
+            const chatsId = chats.map(item => item._id)
+            if (!chatsId.includes(get().selectedChat?._id))
+              set({ selectedChat: undefined })
+            set({ chatList: chats })
+          },
+          onUpdate: (id, updated) => {
+            const chat = get().chatList.find(chat => chat._id === id)
+            const newChatList = get().chatList.filter(chat => chat._id !== id)
+            if (chat)
+              set({ chatList: [Object.assign(chat, updated), ...newChatList] })
+          },
+          onDelete: (deletedChat) => {
+            const newChatList = get().chatList.filter(chat => chat._id !== deletedChat)
+            set({ chatList: newChatList })
+          }
+        })
+      },
+
+      watchMessageList: () => {
+        const localState = useLocalStore.getState()
+        if (!get().selectedChat) return { add: () => {}, update: () => {}, remove: () => {} }
+        const { ws, add, update, remove } = connectChatSocket(localState.email, get().selectedChat?._id || '', {
+          onInit: (value: Message[]) => set({ selectedMessages: value }),
+          onAdd: (value: Message) => set({ selectedMessages: [...get().selectedMessages, value] }),
+          onUpdate: (value: Message) => {
+            const updatedList = get().selectedMessages
+            for (let i = 0; i < updatedList.length; i++) {
+              if (updatedList[i]._id === value._id)
+                updatedList[i] = value
+                break
+            }
+            set({ selectedMessages: updatedList })
+          },
+          onDelete: (value: string) => {
+            set({ selectedMessages: get().selectedMessages.filter(elem => elem._id !== value) })
+          },
+          onChatUpdate: () => {}
+        })
+
+        return { ws, add, update, remove }
+      },
+
+      createChat: async (chat) => {
+        const localState = useLocalStore.getState()
+        const result = await createChat(localState.email, localState.token, chat)
+        if (!result.status) throw new Error(result.msg)  
+        set({ token: result.token, chatList: [result.chat, ...get().chatList] })
+        return result.chat._id
+      },
+
+      deleteChat: async (chat_id) => {
+        const localState = useLocalStore.getState()
+        const result = await deleteChat(localState.email, localState.token, chat_id)
+        if (!result.status) throw new Error(result.msg)  
+        set({ token: result.token })
       },
 
       getSimilarUsers: async () => {
@@ -211,12 +300,12 @@ const useSessionStore = create(
       storage: createJSONStorage(() => sessionStorage),
       partialize: (state: sessionState) => ({
         codeSent: state.codeSent,
-        avatar: state.avatar
+        avatar: state.avatar,
+        selectedChat: state.selectedChat
       }),
     }
   )
 );
-
 
 const useAuthStore = () => {
   return {
