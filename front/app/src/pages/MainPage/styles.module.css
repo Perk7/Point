@@ -5,3 +5,10 @@
     width: 100dvw;
     height: 100dvh;
 }
+
+@media screen and (max-width: 750px) {
+    .page {
+        flex-direction: column;
+        justify-content: space-between;
+    }
+}

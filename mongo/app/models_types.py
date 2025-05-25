@@ -5,7 +5,9 @@ class Chat(BaseModel):
     members: List[EmailStr]
     name: Optional[str] = None
     avatar: Optional[HttpUrl] = None
+    admin: Optional[str] = None
     lastUpdated: Optional[int] = None
+    unreadCounts: Optional[dict[str, int]] = None
     
 class Message(BaseModel):
     time: int

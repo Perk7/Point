@@ -13,6 +13,9 @@ db.createCollection("chats", {
           avatar: {
             bsonType: ["string", "null"],
           },
+          admin: {
+            bsonType: ["string", "null"],
+          },
           members: {
             bsonType: "array",
             items: {
@@ -22,6 +25,12 @@ db.createCollection("chats", {
           },
           lastUpdated: {
             bsonType: ["int", "null"],
+          },
+          unreadCounts: {
+            bsonType: "object",
+            additionalProperties: {
+              bsonType: "int"
+            }
           }
         }
       }

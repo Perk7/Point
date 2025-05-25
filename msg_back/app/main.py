@@ -10,7 +10,7 @@ load_dotenv()
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", os.getenv("FRONT_HOST")],
+    allow_origins=["http://localhost:5173", "http://192.168.0.14:5173", os.getenv("FRONT_HOST")],
     allow_credentials=True, allow_methods=["GET", "POST", "OPTIONS", "DELETE"], 
     allow_headers=["Access-Control-Allow-Headers", 'Content-Type', 'Authorization', 'Access-Control-Allow-Origin']
 )

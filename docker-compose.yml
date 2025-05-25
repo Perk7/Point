@@ -56,6 +56,7 @@ services:
 
   redis:
     image: redis:latest
+    command: redis-server --notify-keyspace-events AKE
     container_name: redis
     ports:
       - "6379:6379"
@@ -71,6 +72,7 @@ services:
       - redis
     environment:
       BACK_AUTH_HOST: ${BACK_AUTH_HOST}
+      FRONT_HOST: ${FRONT_HOST}
       PORT: ${REDIS_PORT}
     networks:
       - point
@@ -99,6 +101,9 @@ services:
       SECRET_ACCESS_TOKEN: ${BACK_AUTH_SECRET_ACCESS_TOKEN}
       SECRET_REFRESH_TOKEN: ${BACK_AUTH_SECRET_REFRESH_TOKEN}
       SECRET_REGISTRATION_TOKEN: ${BACK_AUTH_SECRET_REGISTRATION_TOKEN}
+      CLOUD_HOST: ${CLOUD_HOST}
+      CLOUD_ID: ${CLOUD_ID}
+      CLOUD_KEY: ${CLOUD_KEY}
       REDIS_HOST: ${REDIS_HOST}
       DB_HOST: ${DB_HOST}
       MAIL_HOST: ${MAIL_HOST}
@@ -157,6 +162,9 @@ services:
       BACK_AUTH_HOST: ${BACK_AUTH_HOST}
       FRONT_HOST: ${FRONT_HOST}
       DB_HOST: ${DB_HOST}
+      CLOUD_HOST: ${CLOUD_HOST}
+      CLOUD_ID: ${CLOUD_ID}
+      CLOUD_KEY: ${CLOUD_KEY}
     depends_on:
       mongo:
         condition: service_healthy

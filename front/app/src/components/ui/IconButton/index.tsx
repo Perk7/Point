@@ -6,12 +6,14 @@ type IconButtonProps = {
   disabled?: boolean;
   className?: string;
   dark?: boolean;
-  submit?: boolean
+  submit?: boolean;
+  id?: string;
 };
 
-export const IconButton: React.FC<IconButtonProps> = ({ iconLink, onClick, disabled=false, className='', dark=false, submit=false }) => {
+export const IconButton: React.FC<IconButtonProps> = ({ id='', iconLink, onClick, disabled=false, className='', dark=false, submit=false }) => {
     return (
       <button 
+        id={id}
         type={submit ? 'submit' : 'button'}
         disabled={disabled} 
         className={`${styles.button} ${dark ? styles.dark : ''} ${className}`} 

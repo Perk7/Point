@@ -1,0 +1,112 @@
+.chatInfoOverlayWrapper {
+    display: flex;
+    position: absolute;
+    top: 0;
+    justify-content: center;
+}
+
+.chatInfoOverlay {
+    cursor: default;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+
+    background-color: var(--dark);
+    width: 25rem;
+    padding: 1rem;
+
+    border-bottom-left-radius: 1rem;
+    border-bottom-right-radius: 1rem;
+    box-shadow: 0px 10px 25px #0f0f0f;
+    z-index: 5;
+}
+
+.avatarImage {
+    width: 3.5rem;
+}
+
+.chatInfoContent {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+
+    pre {
+        font-family: inherit;
+        font-size: 1rem;
+        text-align: center;
+        margin: 0.5rem 0 0;
+        color: var(--light);
+    }
+}
+
+@media screen and (max-width: 1500px) {
+    .chatInfoOverlay {
+        padding: 0.75rem;
+        max-width: calc(100dvw - 28rem);
+
+        button {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+    }
+
+    .avatarImage {
+        width: 3rem;
+    }
+
+    .chatInfoContent {
+        h3 { 
+            font-size: 1rem;
+            overflow: hidden;
+            max-width: min(17rem, calc(100dvw - 36rem));
+
+            &:after {
+                content: '';
+                position: absolute;
+                top: 0.5rem;
+                right: 3.5rem;
+                width: 1rem;
+                height: 1.5rem;
+                background: linear-gradient(to right, rgba(255,255,255,0), var(--dark));
+            }
+        }
+
+        pre {
+            font-size: 0.8rem;
+            margin: 0.25rem 0 0;
+        }
+    }
+}
+
+@media screen and (max-width: 750px) {
+    .chatInfoOverlayWrapper {
+        width: 100%;
+    }
+
+    .avatarWithBack {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+
+            button {
+                margin-right: 1rem;
+            }
+        }
+
+    .chatInfoOverlay {
+        width: 100%;
+        max-width: 100%;
+        padding: 0.5rem;
+
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    .chatInfoContent {
+        h3 { 
+            max-width: calc(100dvw - 11rem);
+        }
+    }
+}

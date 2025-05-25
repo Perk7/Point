@@ -1,0 +1,52 @@
+div.tooltip {
+    cursor: default;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    padding: 0.5rem 1rem 1rem;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    
+    backdrop-filter: blur(5px);
+    opacity: 1;
+    background-color: #222D;
+    box-shadow: 6px 6px 15px #0f0f0f;
+    z-index: 10;
+
+    button {
+        cursor: pointer;
+        margin: 0.5rem 0 0;
+        padding: 0.5rem 2rem;
+        height: auto;
+        width: 100%;
+        font-size: 1rem;
+        background-color: var(--dark);
+        transition: .2s ease-in;
+
+        &:hover {
+            background-color: #333;
+        }
+
+        &:disabled {
+            cursor: default;
+            background-color: #555;
+            &:hover {
+                background-color: #555;
+            }
+        }
+    }
+}
+
+@media screen and (max-width: 1500px) {
+    div.tooltip {
+        padding: 0.2rem 1rem 0.8rem;
+        font-size: 0.9rem;
+
+        button {
+            margin: 0.5rem 0 0;
+            padding: 0.5rem 1.5rem;
+            font-size: 0.9rem;
+        }
+    }
+}

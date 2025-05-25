@@ -8,3 +8,5 @@ uvicorn
 python-multipart
 aiopg
 aioboto3
+asyncpg==0.30.0
+websockets

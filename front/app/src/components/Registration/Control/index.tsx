@@ -1,4 +1,4 @@
-import { useState, Dispatch, SetStateAction, useEffect, ChangeEvent } from 'react';
+import { useState, Dispatch, SetStateAction, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PulseLoader } from 'react-spinners';

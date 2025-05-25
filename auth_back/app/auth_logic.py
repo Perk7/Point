@@ -1,7 +1,7 @@
 import re
 import os
 from datetime import datetime, timedelta, timezone
-from typing import Literal
+from typing import Literal, Optional
 
 import jwt
 import secrets
@@ -27,7 +27,7 @@ class AuthLogic:
     def verify_code(self, email: str, code: str) -> bool:
         return self.codes.get(email)['code'] == code
     
-    def update_token(self, email: str, refresh_token: str) -> tuple[str]|None:
+    def update_token(self, email: str, refresh_token: str) -> Optional[tuple[str]]:
         try:
             refresh_decoded = self.check_token(email, refresh_token, 'refresh')
             if refresh_decoded == 'failed':

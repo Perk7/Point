@@ -1,0 +1,160 @@
+@keyframes typing {
+    0% {
+        box-shadow: 0px 0px 1px 1px #1ef577;
+    }
+    50% {
+        box-shadow: 0px 0px 7px 3px #1ef577;
+    }
+    100% {
+        box-shadow: 0px 0px 1px 1px #1ef577;
+    }
+}
+
+.item {
+    overflow: hidden;
+    width: calc(94% - 1rem);
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+
+    padding: 1rem 0.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--light);
+    box-shadow: inset 10px 10px 30px #0c0c0c,
+        inset -10px -10px 30px #222222;
+    border-radius: 1rem;
+    transition: .2s ease-in;
+    cursor: pointer;
+
+    img {
+        width: 4rem;
+        border-radius: 50%;
+
+        &.online {
+            box-shadow: 0px 0px 7px 3px #1ef577;
+        }
+
+        &.typing {
+            animation: typing 1.5s ease infinite;
+        }
+    }
+
+    &:hover {
+        background-color: #333;
+    }
+
+    &.active {
+        background-color: #555;
+        box-shadow: none;
+
+    }
+
+    .chatItemStatus {
+        width: 5rem;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        .unreadCount {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 50%;
+            background-color: var(--activity);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            font-weight: bold;
+        }
+
+        .readStatus {
+            display: inline-block;
+            width: 0.75rem;
+            height: 0.75rem;
+            border-radius: 50%;
+            border: 2px solid #FFF;
+
+            &.done {
+                background-color: #FFF;
+            }
+        }
+    }
+
+    .chatItemContent {
+        text-align: center;
+        width: calc(100% - 2rem);
+        margin-left: 2rem;
+
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        text-align: left;
+    }
+
+    .special {
+        color: var(--activity)
+    }
+}
+
+@media screen and (max-width: 1500px) {
+    .item {
+        width: calc(92% - 1rem);
+
+        img {
+            width: 3.5rem;
+            height: 3.5rem;
+
+            &.online {
+                box-shadow: 0px 0px 5px 3px #1ef577;
+            }
+        }
+
+        .chatItemStatus {
+            .unreadCount {
+                width: 2rem;
+                height: 2rem;
+                font-size: 0.9rem;
+            }
+
+            .readStatus {
+                width: 0.5rem;
+                height: 0.5rem;
+            }
+        }
+
+        .chatItemContent {
+            font-size: 0.9rem;
+        }
+    }
+}
+
+@media screen and (max-width: 750px) {
+    .item {
+        width: calc(90% - 2rem);
+        max-width: 450px;
+        padding: 0.75rem 1rem;
+
+        img {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        &:hover {
+            background-color: initial;
+        }
+
+        &.active {
+            background-color: initial;
+        }
+
+        .chatItemStatus {
+            .unreadCount {
+                font-size: 0.85rem;
+            }
+        }
+
+        .chatItemContent {
+            font-size: 0.85rem;
+        }
+    }
+}

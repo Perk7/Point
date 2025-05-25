@@ -28,7 +28,7 @@ async def get_user_by_email(email: str) -> tuple|None:
             result = await cur.fetchone()
             return result if result else None 
     finally:
-        conn.close()
+        await conn.close()
 
 
 async def get_users_list(emails: list[str]) -> list[dict] | None:
@@ -66,7 +66,7 @@ async def get_user_by_username(username: str) -> tuple|None:
             result = await cur.fetchone()
             return result if result else None 
     finally:
-        conn.close()
+        await conn.close()
         
         
 async def add_token(email: str, token: str) -> bool:
@@ -81,7 +81,7 @@ async def add_token(email: str, token: str) -> bool:
     except:
         return False
     finally:
-        conn.close()
+        await conn.close()
 
 async def check_token(email: str, token: str) -> bool:
     try:
@@ -96,21 +96,41 @@ async def check_token(email: str, token: str) -> bool:
     except:
         return False
     finally:
-        conn.close()
+        await conn.close()
 
 async def swap_token(email: str, old_token: str, new_token: str) -> bool:
     try:
         conn = await get_db_connection()
         async with conn.cursor() as cur:
+            await cur.execute("BEGIN")
+            
             await cur.execute(
-                "UPDATE users SET tokens = array_replace(tokens, %s, %s) WHERE email = %s",
-                (old_token, new_token, email)
+                """
+                UPDATE users 
+                SET tokens = array_remove(tokens, %s) 
+                WHERE email = %s 
+                AND %s = ANY(tokens)
+                """,
+                (old_token, email, old_token)
             )
-            return cur.rowcount > 0
+                
+            await cur.execute(
+                """
+                UPDATE users 
+                SET tokens = array_append(tokens, %s) 
+                WHERE email = %s
+                """,
+                (new_token, email)
+            )
+            count = cur.rowcount
+            await cur.execute("COMMIT")
+            return count
+        
     except:
+        await conn.rollback()
         return False
     finally:
-        conn.close()
+        await conn.close()
 
 async def remove_token(email: str, token: str) -> bool:
     try:
@@ -124,7 +144,7 @@ async def remove_token(email: str, token: str) -> bool:
     except:
         return False
     finally:
-        conn.close()
+        await conn.close()
 
 
 async def create_user(email: str, username: str, avatar: str|None=None, token: str|None=None) -> bool:
@@ -139,7 +159,7 @@ async def create_user(email: str, username: str, avatar: str|None=None, token: s
     except:
         return False
     finally:
-        conn.close()
+        await conn.close()
 
 async def update_user(email: str, update_fields: dict) -> bool:
     if not update_fields:
@@ -165,7 +185,7 @@ async def update_user(email: str, update_fields: dict) -> bool:
     except: 
         return False
     finally:
-        conn.close()
+        await conn.close()
 
 async def delete_user(email: str) -> bool:
     try:
@@ -176,7 +196,7 @@ async def delete_user(email: str) -> bool:
     except:
         return False
     finally:
-        conn.close()
+        await conn.close()
         
 async def add_friend(email: str, friend_email: str, friend_nick: str) -> bool:
     try:
@@ -194,7 +214,7 @@ async def add_friend(email: str, friend_email: str, friend_nick: str) -> bool:
     except Exception:
         return False
     finally:
-        conn.close()
+        await conn.close()
 
 async def remove_friend(email: str, friend_email: str) -> bool:
     try:
@@ -219,7 +239,7 @@ async def remove_friend(email: str, friend_email: str) -> bool:
     except Exception:
         return False
     finally:
-        conn.close()
+        await conn.close()
 
 async def get_friends(email: str) -> list[dict]:
     try:
@@ -243,7 +263,7 @@ async def get_friends(email: str) -> list[dict]:
     except Exception:
         return []
     finally:
-        conn.close()
+        await conn.close()
         
 async def search_user(pattern: str) -> list[dict]:
     try:
@@ -263,7 +283,7 @@ async def search_user(pattern: str) -> list[dict]:
     except Exception:
         return []
     finally:
-        conn.close()
+        await conn.close()
         
 async def get_similar_users(email: str) -> list[dict]:
     try:
@@ -305,4 +325,4 @@ async def get_similar_users(email: str) -> list[dict]:
     except Exception:
         return []
     finally:
-        conn.close()
+        await conn.close()

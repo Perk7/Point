@@ -1,0 +1,79 @@
+.chatsList {
+    padding: 1rem 0;
+    margin: 0;
+    padding-left: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.chatsListTitle {
+    cursor: default;
+    text-align: center;
+    width: 100%;
+  
+    margin: 1rem 0;
+}
+
+.createButton {
+    background-color: var(--light);
+    color: #000;
+    margin: 1rem auto 2rem;
+    display: block;
+    cursor: pointer;
+}
+
+.newGroupForm {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 1rem 2rem;
+
+    input {
+        padding: 0 1rem;
+        border: 1px solid var(--hover);
+        border-radius: 1rem;
+    }
+}
+
+.alertWrapper {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+}
+
+@media screen and (max-width: 1500px) {
+    .chatsListTitle {
+        font-size: 1rem;
+        margin: 2rem 0 1rem;
+    }
+
+    .newGroupForm {
+        margin: 0 auto;
+
+        padding: 1rem 0.5rem;
+        align-items: center;
+
+        input {
+            padding: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        button {
+            width: 2rem;
+            height: 2rem;
+        }
+    }
+}
+
+@media screen and (max-width: 750px) {
+    .createButton {
+        margin: 1rem auto;
+    }
+
+    .newGroupForm {
+        max-width: calc(380px - 3rem);
+        padding: 1rem 1.5rem;
+    }
+}

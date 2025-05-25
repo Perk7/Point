@@ -1,0 +1,165 @@
+.message {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    padding: 0.25rem 0;
+    border-radius: 0.5rem;
+
+    &.opp {
+        justify-content: flex-start;
+
+        > div {
+            background: var(--light);
+        }
+    }
+
+    h3 {
+        width: 100%;
+        font-size: 1rem;
+        font-weight: bold;
+        margin-bottom: 0.25rem;
+        color: var(--activity);
+        filter: brightness(0.5);
+    }
+
+    > div {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        max-width: 65%;
+        flex-wrap: wrap;
+
+        background: #d9d9d9;
+        color: #191919;
+        border-radius: 0.5rem;
+
+        padding: 0.5rem;
+        z-index: 3;
+
+        &.selected {
+            background-color: #c7d1ff;
+        }
+    }
+
+    span {
+        font-size: 0.8rem;
+    }
+
+    .messageText {
+        margin: 0;
+        background-color: #fff0;
+        font-size: 1rem;
+        border: 0;
+        color: #191919;
+        margin-right: 1rem;
+        width: calc(100% - 1rem);
+        
+        overflow-wrap: break-word;
+
+        div {
+            width: 100%;
+            min-height: 1rem;
+            overflow-wrap: break-word;
+        }
+    }
+
+    .messageMeta {
+        display: flex;
+        justify-content: flex-end;
+        align-items: end;
+        cursor: default;
+    }
+
+    .messageAvatar {
+        width: 3.5rem;
+        height: 3.5rem;
+        border-radius: 50%;
+        margin-right: 1rem;
+        align-self: end;
+    }
+
+    .messageOffset {
+        width: 3.5rem;
+        opacity: 0;
+        margin-right: 1rem;
+        padding: 0;
+    }
+
+    .readStatus {
+        display: inline-block;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin-left: 0.5rem;
+        border-radius: 50%;
+        border: 2px solid #222;
+
+        &.done {
+            background-color: #222;
+        }
+    }
+}
+
+@media screen and (max-width: 1500px) {
+    .message {
+        padding: 0.3rem 0;
+
+        h3 {
+            font-size: 0.9rem;
+            margin-bottom: 0.2rem;
+        }
+
+        > div {
+            padding: 0.3rem 0.5rem;
+        }
+
+        .messageMeta {
+            align-items: center;
+        }
+        
+        .readStatus {
+            width: 0.4rem;
+            height: 0.4rem;
+            margin-left: 0.25rem;
+        }
+    }
+}
+
+@media screen and (max-width: 750px) {
+    .message {
+        padding: 0.2rem 0;
+
+        > div {
+            max-width: 50%;
+
+            padding: 0.2rem 0.5rem;
+        }
+
+        span {
+            font-size: 0.7rem;
+        }
+
+        .messageText {
+            font-size: 0.9rem;
+
+            div {
+                min-height: 0.9rem;
+            }
+        }
+
+        .messageAvatar {
+            width: 2.75rem;
+            height: 2.75rem;
+            margin-right: 0.5rem;
+        }
+
+        .messageOffset {
+            width: 2.75rem;
+            margin-right: 0.5rem;
+        }
+
+        .readStatus {
+            width: 0.3rem;
+            height: 0.3rem;
+        }
+    }
+}

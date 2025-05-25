@@ -1,6 +1,6 @@
 import os
 from datetime import datetime, timezone, timedelta
-from typing import Annotated
+from typing import Annotated, Optional
 
 from fastapi import FastAPI, HTTPException, status, Response, Cookie, Header, UploadFile, Query, Form
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,8 +17,8 @@ load_dotenv()
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", os.getenv("MSG_BACK_HOST"), os.getenv("FRONT_HOST"), os.getenv("MONGO_API_HOST")],
-    allow_credentials=True, allow_methods=["GET", "POST", "OPTIONS"], 
+    allow_origins=["http://localhost:5173", "http://192.168.0.14:5173", os.getenv("MSG_BACK_HOST"), os.getenv("FRONT_HOST"), os.getenv("MONGO_API_HOST")],
+    allow_credentials=True, allow_methods=["GET", "POST", "OPTIONS", "PUT"], 
     allow_headers=["Access-Control-Allow-Headers", 'Content-Type', 'Authorization', 'Access-Control-Allow-Origin']
 )
 
@@ -117,7 +117,7 @@ async def renew_token(email: str, token: str, response: Response):
         )
 
 @app.post("/verify-token")   
-async def check_access_token(request: AccessTokenRequest, response: Response, refresh_token: str|None = Cookie(default=None), authorization: str = Header()):
+async def check_access_token(request: AccessTokenRequest, response: Response, refresh_token: Optional[str] = Cookie(default=None), authorization: str = Header()):
     try: 
         access_token = authorization.split(' ')[1]
         email = request.email
@@ -143,8 +143,59 @@ async def check_access_token(request: AccessTokenRequest, response: Response, re
         detail="You're not aouthorized"
     )
 
+@app.put("/edit")
+async def update_user(
+    email: Annotated[str, Form()], clearing_avatar: Annotated[str, Form()], 
+    username: Annotated[str, Form()], changing_nick: Annotated[str, Form()], response: Response, 
+    refresh_token: Optional[str] = Cookie(default=None), authorization: str = Header(), 
+    avatar: Optional[UploadFile] = None
+):
+    if not authorization:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
+    
+    try:
+        token = authorization.split(' ')[1]
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Bad request"
+        )
+    if not email or not username: 
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Bad request"
+        )   
+    
+    decoded_token = auth_logic.check_token(email, token, 'access')
+    if decoded_token == 'failed':   
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid access token"
+        )
+    elif decoded_token == 'expired' and refresh_token:
+        result = await renew_token(email, refresh_token, response)
+        access = result
+    elif decoded_token == 'success':
+        access = {"access_token": token}
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="You're not aouthorized"
+        )
+    
+    if changing_nick:
+        user = await db_api.get_user_by_nickname(username)
+        if user['status']:
+            raise HTTPException(status_code=403, detail="Username already exist")
+        
+    success = await db_api.update_user(email, username, avatar=avatar, clearing_avatar=clearing_avatar)
+    if not success:
+        return {"status": False, 'token': access["access_token"]}
+    
+    return {"status": True, 'token': access["access_token"]}
+
 @app.post("/registration")
-async def registration(email: Annotated[str, Form()], nickname: Annotated[str, Form()], response: Response, avatar: UploadFile|None = None, authorization: str = Header()):
+async def registration(email: Annotated[str, Form()], nickname: Annotated[str, Form()], response: Response, avatar: Optional[UploadFile] = None, authorization: str = Header()):
     if not authorization:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
     
@@ -211,7 +262,7 @@ async def check_access_token(request: AccessTokenRequest, authorization: str = H
         )
 
 @app.get("/logout")
-async def logout(response: Response, email: str = Query(..., description="Email"), refresh_token: str|None = Cookie(default=None), authorization: str = Header()):
+async def logout(response: Response, email: str = Query(..., description="Email"), refresh_token: Optional[str] = Cookie(default=None), authorization: str = Header()):
     try: 
         access_token = authorization.split(' ')[1]
     except Exception:

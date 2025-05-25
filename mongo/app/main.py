@@ -1,24 +1,36 @@
 import os
+from collections import defaultdict
 import asyncio
-from typing import Dict, Set, Any, Optional
+from typing import Dict, Set, Any, Optional, Annotated
 from bson import ObjectId
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Cookie, Response, Header, Request
+from fastapi import FastAPI, WebSocket, Form, UploadFile, WebSocketDisconnect, HTTPException, Cookie, Response, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from contextlib import asynccontextmanager
 from pymongo import ASCENDING, DESCENDING
 from dotenv import load_dotenv
 import httpx
+import json
+from bson.errors import InvalidId
 
 from auth_middleware import auth_middleware
 from request_types import *
 from serializers import transform_mongo_doc
+from cloud_api import CloudApi
 
 REPLICA_SET = "rs0"
 
 MONGO_URI = f"mongodb://{os.getenv('MONGO_HOST','localhost')}:{os.getenv('MONGO_PORT','27017')}/?replicaSet={REPLICA_SET}"
 DATABASE = "Chatsnmessages"
 DB_API = os.getenv('DB_HOST')
+
+cloud_api = CloudApi()
+
+def escape_email(email: str) -> str:
+    return email.replace('.', ':')
+
+def unescape_email(escaped: str) -> str:
+    return escaped.replace(':', '.')
 
 @asynccontextmanager
 async def startup_event(app: FastAPI):
@@ -42,7 +54,7 @@ load_dotenv()
 app = FastAPI(lifespan=startup_event)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", os.getenv("MSG_BACK_HOST"), os.getenv("FRONT_HOST")],
+    allow_origins=["http://localhost:5173", "http://192.168.0.14:5173", os.getenv("MSG_BACK_HOST"), os.getenv("FRONT_HOST")],
     allow_credentials=True,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS", "PUT"],
     allow_headers=["*"]
@@ -51,14 +63,15 @@ app.add_middleware(
 @app.post("/api/chats/")
 async def create_chat(request: СreateChatRequest, server_request: Request, response: Response, refresh_token: Optional[str] = Cookie(default=None), authorization: str = Header()) -> Dict[str, Any]:
     email = request.email
-    payload = request.payload
+    payload = request.payload.model_dump()
+    payload['unreadCounts'] = {escape_email(member): 0 for member in payload['members']}
     token = await auth_middleware(email, response, refresh_token, authorization)
     
     try:
-        id = await server_request.app.state.chats_collection.insert_one(payload.model_dump())
+        id = await server_request.app.state.chats_collection.insert_one(payload)
     except:
         raise HTTPException(status_code=500, detail="Server error")
-    result = {"chat": payload.model_dump()}
+    result = {"chat": payload}
     result["chat"]["_id"] = str(id.inserted_id)
     
     try:
@@ -72,25 +85,67 @@ async def create_chat(request: СreateChatRequest, server_request: Request, resp
     
     return result
 
+@app.put("/api/chats/")
+async def edit_chat(
+        server_request: Request, response: Response, 
+        email: Annotated[str, Form()], chat_id: Annotated[str, Form()],
+        payload: Annotated[str, Form()], avatar: Optional[UploadFile] = None, 
+        refresh_token: Optional[str] = Cookie(default=None), authorization: str = Header()
+    ) -> Dict[str, Any]:
+    
+    payload = json.loads(payload)
+    token = await auth_middleware(email, response, refresh_token, authorization)
+    del payload['_id']
+    del payload['lastUpdated']
+    
+    try:
+        if payload['avatar'] == 'clear':
+            payload['avatar'] = None
+        elif avatar:
+            payload['avatar'] = await cloud_api.save_chat_avatar(chat_id, avatar)
+        
+        myquery = { "_id": ObjectId(chat_id) }
+        newvalues = { "$set": payload }
+        
+        id = await server_request.app.state.chats_collection.update_one(myquery, newvalues)
+    except:
+        raise HTTPException(status_code=500, detail="Server error")
+    
+    result = {"chat": await server_request.app.state.chats_collection.find_one(id.upserted_id)}
+    result['chat'] = transform_mongo_doc(result['chat'])
+    
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.post(f"{DB_API}/users/email", json={'users': result["chat"]['members']})
+    except httpx.RequestError as exc:
+        pass
+    
+    result['chat']['members'] = resp.json()['users']
+    result['token'] = token
+
+    return result
+
 @app.delete("/api/chats/{email}/{chat_id}")
-async def delete_chat(email: str, chat_id: int, request: Request, response: Response, refresh_token: Optional[str] = Cookie(default=None), authorization: str = Header()) -> Dict[str, Any]:
+async def delete_chat(email: str, chat_id: str, request: Request, response: Response, refresh_token: Optional[str] = Cookie(default=None), authorization: str = Header()) -> Dict[str, Any]:
     token = await auth_middleware(email, response, refresh_token, authorization)
     
-    res = await request.app.state.chats_collection.delete_one({"_id": ObjectId(chat_id)})
-    if res.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Chat not found")
-
     try:
+        await cloud_api.delete_chat_avatar(chat_id)
+        res = await request.app.state.chats_collection.delete_one({"_id": ObjectId(chat_id)})
+        if res.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Chat not found")
+
         await request.app.state.messages_collection.delete_many({"chatid": chat_id})
     except:
         raise HTTPException(status_code=500, detail="Server error")
     
     result = {"id": chat_id}
     result['token'] = token
+
     return result
 
 chat_list_connections: Dict[str, Set[WebSocket]] = {}
-chat_conns: Dict[int, Set[WebSocket]] = {}
+chat_conns: Dict[str, Set[WebSocket]] = {}
 
 def detect_changed_fields(before: dict, after: dict) -> dict:
     changes = {}
@@ -106,90 +161,193 @@ async def watch_chats_changes(app: FastAPI):
         full_document="updateLookup",   
         full_document_before_change="whenAvailable"
     ) as stream:
-        async for change in stream:
-            op = change.get('operationType')
-            if op == "delete":
-                pre = change.get("fullDocumentBeforeChange")
-                if pre:
-                    chat_id = str(pre.get("id") or change["documentKey"]["_id"])
-                    for ws in chat_conns.get(chat_id, []):
-                        await ws.send_json({
-                            "type": "chat_delete",
-                            "id": chat_id
-                        })
-                continue
-        
-            if op == "update":
-                before = change.get("fullDocumentBeforeChange")
-                after = change.get("fullDocument")
-                if before and after:
-                    changed_fields = transform_mongo_doc(detect_changed_fields(before, after))
+        try:
+            async for change in stream:
+                op = change.get('operationType')
                 
-                if 'members' in changed_fields:
-                    try:
-                        async with httpx.AsyncClient() as client:
-                            resp = await client.post(f"{DB_API}/users/email", json={'users': changed_fields['members']})
-                    except httpx.RequestError as exc:
-                        pass
-                    changed_fields['members'] = resp.json()['users']
-                
-                if 'lastUpdated' in changed_fields:
-                    if changed_fields['lastUpdated']:
-                        message = await app.state.messages_collection.find_one({"_id": ObjectId(changed_fields['lastUpdated'])})
-                        if (message):
-                            changed_fields['lastUpdated'] = transform_mongo_doc(message)
-                    
+                if op == "delete":
+                    pre = change.get("fullDocumentBeforeChange")
+                    if pre:
+                        chat_id = str(pre.get("id") or change["documentKey"]["_id"])
+                        
+                        for email, conns in chat_list_connections.items():
+                            if email in pre.get("members", []):
+                                for ws in conns:
+                                    await ws.send_json({
+                                        "type": "chat_delete",
+                                        "id": chat_id
+                                    })
+                    continue
+            
                 full = change.get('fullDocument')
                 if not full:
                     continue
 
                 doc = transform_mongo_doc(full)
                 chat_id = doc.get("_id")
+            
+                if op == "update":
+                    event_type = 'update'
+                    before = change.get("fullDocumentBeforeChange")
+                    after = change.get("fullDocument")
+                    if before and after:
+                        changed_fields = transform_mongo_doc(detect_changed_fields(before, after))
+                        after = transform_mongo_doc(after)
+                    
+                    if 'members' in changed_fields and before.get('members'):
+                        for member in before.get('members'):
+                            if member not in changed_fields['members'] and member in chat_list_connections:
+                                for ws in chat_list_connections[member]:
+                                    await ws.send_json({"type": "chat_kicked", "id": chat_id})  
+                        
+                        try:
+                            async with httpx.AsyncClient() as client:
+                                resp = await client.post(f"{DB_API}/users/email", json={'users': changed_fields['members']})
+                        except httpx.RequestError as exc:
+                            pass
+                        changed_fields['members'] = resp.json()['users']
+                    
+                    if 'lastUpdated' in changed_fields:
+                        if changed_fields['lastUpdated']:
+                            message = await app.state.messages_collection.find_one({"_id": ObjectId(changed_fields['lastUpdated'])})
+                            if (message):
+                                changed_fields['lastUpdated'] = transform_mongo_doc(message)
+                    
+                    if 'members' in after:
+                        try:
+                            async with httpx.AsyncClient() as client:
+                                resp = await client.post(f"{DB_API}/users/email", json={'users': after['members']})
+                        except httpx.RequestError as exc:
+                            pass
+                        after['members'] = resp.json()['users']
+                    
+                    if 'lastUpdated' in after:
+                        if after['lastUpdated']:
+                            message = await app.state.messages_collection.find_one({"_id": ObjectId(after['lastUpdated'])})
+                            if (message):
+                                after['lastUpdated'] = transform_mongo_doc(message)
+                    
+                    newCounts = {}
+                    if 'unreadCounts' in after and after['unreadCounts']:
+                        for user in after['unreadCounts']:
+                            newCounts[unescape_email(user)] = after['unreadCounts'][user]
+                    after['unreadCounts'] = newCounts
+                    
+                    result = {'full': after, 'updated': changed_fields}
+                
+                if op == 'insert':
+                    event_type = 'insert'  
+                    result = doc
+                    
+                    if 'members' in result:
+                        try:
+                            async with httpx.AsyncClient() as client:
+                                resp = await client.post(f"{DB_API}/users/email", json={'users': result['members']})
+                        except httpx.RequestError as exc:
+                            pass
+                        result['members'] = resp.json()['users']
+                    
+                    if 'lastUpdated' in result:
+                        if result['lastUpdated']:
+                            message = await app.state.messages_collection.find_one({"_id": ObjectId(result['lastUpdated'])})
+                            if (message):
+                                result['lastUpdated'] = transform_mongo_doc(message)
+                
+                    newCounts = {}
+                    if ('unreadCounts' in result and result['unreadCounts']):
+                        for user in result['unreadCounts']:
+                            newCounts[unescape_email(user)] = result['unreadCounts'][user]
+                    result['unreadCounts'] = newCounts
                 
                 for email, conns in chat_list_connections.items():
                     if email in doc.get("members", []):
                         for ws in conns:
-                            await ws.send_json({"type": "chat_update", "id": chat_id, "updated": changed_fields})
-                
+                            await ws.send_json({"type": f"chat_{event_type}", "id": chat_id, "data": result})
+                    
                 for ws in chat_conns.get(chat_id, []):
-                    await ws.send_json({"type": "chat_update", "id": chat_id, "updated": changed_fields})
+                    await ws.send_json({"type": f"chat_{event_type}", "id": chat_id, "data": result})
+
+        except (WebSocketDisconnect, RuntimeError, InvalidId) as e:
+            print(e)
 
 async def watch_messages_changes(app: FastAPI):
     messages_collection = app.state.messages_collection
+    
+    buffer = {}
+    FLUSH_INTERVAL = 0.05 
+    flush_task = None
+    
+    async def flush_buffers():
+        for chatid, data in buffer.items():
+            if chatid in chat_conns:
+                for ws in chat_conns[chatid]:
+                    for email, message_ids in data.items():
+                        try:
+                            await ws.send_json({
+                                "type": 'messages_read',
+                                'email': email,
+                                "messages": message_ids
+                            })
+                        except WebSocketDisconnect:
+                            pass
+        buffer.clear()
+    
     async with messages_collection.watch(
         [],
+        full_document="updateLookup",   
         full_document_before_change="whenAvailable"
     ) as stream:
-        async for change in stream:
-            op = change.get('operationType')
-            
-            if op == "delete":
+        try:
+            async for change in stream:
+                op = change.get('operationType')
                 pre = change.get("fullDocumentBeforeChange")
-                if pre:
-                    chatid = pre.get("chatid")
-                    msg_id = str(pre.get("id") or change["documentKey"]["_id"])
-                    for ws in chat_conns.get(chatid, []):
-                        await ws.send_json({
-                            "type": "message_delete",
-                            "id": msg_id
-                        })
-                continue
+                full = change.get('fullDocument')
+                
+                if op == "delete":
+                    if pre:
+                        chatid = pre.get("chatid")
+                        msg_id = str(pre.get("id") or change["documentKey"]["_id"])
+                        for ws in chat_conns.get(chatid, []):
+                            await ws.send_json({
+                                "type": "message_delete",
+                                "id": msg_id
+                            })
+                    continue
 
-            full = change.get('fullDocument')
-            if not full:
-                continue
+                if not full:
+                    continue
 
-            doc = transform_mongo_doc(full)
-            chatid = doc.get('chatid')
+                doc = transform_mongo_doc(full)
+                chatid = doc.get('chatid')
+                event_type = f"message_{op}"
+                
+                if op == "update":
+                    changes = detect_changed_fields(pre, full)
+                    if 'read' in changes:
+                        if chatid not in buffer:
+                            buffer[chatid] = defaultdict(list)
+                        for user in doc.get('read', []):
+                            buffer[chatid][user].append(str(doc['_id']))
+                    
+                        if flush_task:
+                            flush_task.cancel()
+                        flush_task = asyncio.create_task(asyncio.sleep(FLUSH_INTERVAL))
+                        flush_task.add_done_callback(lambda _: asyncio.create_task(flush_buffers()))
+                    
+                        continue
+                    
+                for ws in chat_conns.get(chatid, []):
+                    await ws.send_json({
+                        "type": event_type,
+                        "message": doc
+                    })
 
-            event_type = f"message_{op}"
-            for ws in chat_conns.get(chatid, []):
-                await ws.send_json({
-                    "type": event_type,
-                    "message": doc
-                })
+        except (WebSocketDisconnect, asyncio.CancelledError) as e:
+            await flush_buffers()
+            print(f"Connection closed: {e}")
+        finally:
+            await flush_buffers()
 
-# WS: список чатов пользователя
 @app.websocket("/ws/chats")
 async def ws_chats(ws: WebSocket):
     chats_collection = ws.app.state.chats_collection
@@ -212,20 +370,29 @@ async def ws_chats(ws: WebSocket):
                 pass
             i['members'] = resp.json()['users']
             
-            if (i['lastUpdated']):
+            if ('lastUpdated' in i and i['lastUpdated']):
                 message = await app.state.messages_collection.find_one({"_id": ObjectId(i['lastUpdated'])})
                 if (message):
                     i['lastUpdated'] = transform_mongo_doc(message)
+            
+            newCounts = {}
+            if ('unreadCounts' in i and i['unreadCounts']):
+                for user in i['unreadCounts']:
+                    newCounts[unescape_email(user)] = i['unreadCounts'][user]
+            i['unreadCounts'] = newCounts
             
         await ws.send_json({"type": "init", "chats": chats})
 
         while True:
             await ws.receive_text()
 
+    except InvalidId as e:
+        print(e)
     except WebSocketDisconnect:
         chat_list_connections[email].remove(ws)
 
-# WS: сообщения одного чата + real-time изменения
+MESSAGE_PAGE_LIMIT = 100
+        
 @app.websocket("/ws/chat")
 async def ws_chat(ws: WebSocket):
     messages_collection = ws.app.state.messages_collection
@@ -238,33 +405,116 @@ async def ws_chat(ws: WebSocket):
         if not email or chat_id is None:
             await ws.close(code=1008)
             return
-        # сохранить подключение
+        
         chat_conns.setdefault(chat_id, set()).add(ws)
-        # отдать последние 100 сообщений (сорт по time DESC)
-        cursor = messages_collection.find({"chatid": chat_id}).sort("time", DESCENDING).limit(100)
-        msgs = await cursor.to_list(length=100)
+        
+        cursor = messages_collection.find({"chatid": chat_id}).sort("time", DESCENDING).limit(MESSAGE_PAGE_LIMIT)
+        msgs = await cursor.to_list(length=MESSAGE_PAGE_LIMIT)
         msgs = [transform_mongo_doc(chat) for chat in msgs]
-        # вернуть в хронологическом порядке
+        
         msgs.reverse()
         await ws.send_json({"type": "init", "messages": msgs})
 
-        # слушаем запросы клиента: добавление/обновление/удаление
         while True:
             data = await ws.receive_json()
             action = data.get('action')
-            msg = data.get('message')
-            if action == 'add':
+            if action == 'load_previous':
+                oldest_time = data.get('oldest_time')
+                if not oldest_time:
+                    await ws.send_json({"type": "error", "message": "Missing oldest_time"})
+                    continue
+                
+                cursor = messages_collection.find({
+                    "chatid": chat_id,
+                    "time": {"$lt": oldest_time}
+                }).sort("time", DESCENDING).limit(MESSAGE_PAGE_LIMIT)
+                previous_msgs = await cursor.to_list(length=MESSAGE_PAGE_LIMIT)
+                previous_msgs.reverse() 
+                transformed_previous = [transform_mongo_doc(msg) for msg in previous_msgs]
+                
+                await ws.send_json({
+                    "type": "previous_messages",
+                    "messages": transformed_previous
+                })
+            elif action == 'add':
+                msg = data.get('message')
                 _id = await messages_collection.insert_one(msg)
-                await chats_collection.update_one({"_id": ObjectId(chat_id)}, {"$set": {"lastUpdated": _id.inserted_id}})
+                
+                chat = await chats_collection.find_one({"_id": ObjectId(chat_id)})
+                members = chat.get('members', [])
+                sender = msg.get('sender')
+                inc_updates = {f"unreadCounts.{escape_email(member)}": 1 for member in members if member != sender}
+                
+                await chats_collection.update_one({"_id": ObjectId(chat_id)}, {"$set": {"lastUpdated": _id.inserted_id}, "$inc": inc_updates})
             elif action == 'update':
+                msg = data.get('message')
                 mid = msg.get('id')
                 await messages_collection.update_one({"_id": ObjectId(mid)}, {"$set": msg})
             elif action == 'delete':
                 mid = data.get('id')
-                await messages_collection.delete_one({"_id": ObjectId(mid)})
-    except WebSocketDisconnect:
-        chat_conns[chat_id].remove(ws)
-        
+                object_mid = ObjectId(mid)
+                
+                message = await messages_collection.find_one({"_id": object_mid})
+                if not message:
+                    continue
+                
+                chat_id = message['chatid']
+                chat = await chats_collection.find_one({"_id": ObjectId(chat_id)})
+                if not chat:
+                    continue
+                
+                sender = message.get('sender', '')
+                members = chat.get('members', [])
+                read_users = set(message.get('read', []))
+                unread_members = [m for m in members if m not in read_users and m != sender]
+                
+                if unread_members:
+                    updates = {f"unreadCounts.{escape_email(member)}": -1 for member in unread_members}
+                    await chats_collection.update_one(
+                        {"_id": ObjectId(chat_id)},
+                        {"$inc": updates}
+                    )
+                    
+                delete_result = await messages_collection.delete_one({"_id": object_mid})
+                if delete_result.deleted_count > 0:
+                    
+                    chat = await chats_collection.find_one({"_id": ObjectId(chat_id)})
+                    if chat and chat.get('lastUpdated') == object_mid:
+                        previous_message = await messages_collection.find_one(
+                            {"chatid": chat_id, "_id": {"$ne": object_mid}},
+                            sort=[("time", DESCENDING)]
+                        )
+                        new_last_updated = previous_message["_id"] if previous_message else None
+
+                        await chats_collection.update_one(
+                            {"_id": ObjectId(chat_id)},
+                            {"$set": {"lastUpdated": new_last_updated}}
+                        )
+            elif action == 'read':
+                message_ids = data.get('messages', [])
+                if not isinstance(message_ids, list):
+                    await ws.send_json({"type": "error", "message": "messageIds must be a list"})
+                    continue
+                
+                message_oids = [ObjectId(mid) for mid in message_ids]
+                result = await messages_collection.update_many(
+                    {"_id": {"$in": message_oids}, "read": {"$nin": [email]}},
+                    {"$addToSet": {"read": email}}
+                )
+                count = result.modified_count
+                if count > 0:
+                    await chats_collection.update_one(
+                        {"_id": ObjectId(chat_id)},
+                        {"$inc": {f"unreadCounts.{escape_email(email)}": -count}}
+                    )
+    
+    except InvalidId as e:
+        print(e)
+    except (WebSocketDisconnect) as e:
+        if chat_id and email:
+            if ws in chat_conns.get(chat_id, set()):
+                chat_conns[chat_id].remove(ws)
+                
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv('PORT')))

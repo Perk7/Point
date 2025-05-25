@@ -1,7 +1,7 @@
 import styles from './styles.module.css';
 
 type ButtonProps = { 
-  children: string;
+  children: React.ReactNode;
   onClick: () => void;
   disabled?: boolean;
   className?: string

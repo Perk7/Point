@@ -117,3 +117,40 @@ export async function logOut(email: string, token: string) {
         return { status: false, msg: 'Server error' }
     }
 }
+
+export async function editAccount(
+    email: string, nickname: string, avatar: Blob|null, token: string, 
+    avatarCleared: boolean=false, nickChanged: boolean=false
+) {
+    let response
+    const formData = new FormData();
+    formData.append('email', email);
+    formData.append('username', nickname);
+    formData.append('clearing_avatar', avatarCleared ? 'true' : '');
+    formData.append('changing_nick', nickChanged ? 'true' : '');
+    if (avatar) {
+        formData.append('avatar', avatar);
+    }
+
+    try {
+        response = await axios.put(API_URL+'/edit', 
+            formData, { 
+                headers: { 
+                    Authorization: `Bearer ${token}`, 
+                    "Access-Control-Allow-Origin": "*",
+                }, 
+                withCredentials: true 
+        })  
+
+        return { status: true, token: response.data.token }
+    } catch (error) {
+        if (error instanceof AxiosError && error.response?.status === 401)
+            return { status: false, msg: 'Unauthorized' }
+        if (error instanceof AxiosError && error.response?.status === 403)
+            return { status: false, msg: 'Username already exist' }
+        if (error instanceof AxiosError && error.response?.status === 400)
+            return { status: false, msg: 'Dublicate' }
+
+        return { status: false, msg: 'Server error' }
+    }
+}

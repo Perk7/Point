@@ -3,3 +3,6 @@ python-dotenv
 redis
 uvicorn
 pydantic
+aioredis
+python-multipart
+websockets

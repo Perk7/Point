@@ -9,7 +9,9 @@ export type Chat = {
     members: friendItem[];
     name?: string;
     avatar?: string;
+    admin?: string;
     lastUpdated?: Message;
+    unreadCounts?: { [email: string]: number };
 }
 
 export type ChatChanges = {
@@ -17,13 +19,26 @@ export type ChatChanges = {
     members?: friendItem[];
     name?: string;
     avatar?: string;
+    admin?: string;
     lastUpdated?: Message;
+    unreadCounts?: { [email: string]: number };
+}
+
+export type UpdatingChat = {
+    _id?: string;
+    members: string[];
+    name?: string;
+    avatar?: string|null;
+    admin?: string;
+    lastUpdated?: Message;
+    unreadCounts?: { [email: string]: number };
 }
 
 export type CreatingChat = {
     members: string[];
     name?: string;
     avatar?: string;
+    admin?: string;
 }
 
 export type Message = {
@@ -41,8 +56,10 @@ export type Message = {
 
 export type ChatListHandler = {
     onInit: (value: Chat[]) => void;
-    onUpdate: (id: string, updated: ChatChanges) => void;
-    onDelete: (value: string) => void;
+    onAdd: (chat: Chat) => void;
+    onUpdate: (id: string, updated: {'full': Chat, 'updated': ChatChanges}) => void;
+    onDelete: (id: string) => void;
+    onKick: (id: string) => void;
 }
 
 export type MessagesHandler = {
@@ -50,14 +67,18 @@ export type MessagesHandler = {
     onAdd: (value: Message) => void;
     onUpdate: (value: Message) => void;
     onDelete: (value: string) => void;
-    onChatUpdate: (value: Chat) => void;
+    onChatUpdate: (value: ChatChanges) => void;
+    onPreviousMessages: (list: Message[]) => void;
+    onReadMessages: (email: string, message_ids: string[]) => void;
 }
 
 export type messageControlType = {
     ws?: WebSocket;
     add: (message: Message) => void;
     update: (message: Message) => void;
-    remove: (message_id: string) => void
+    remove: (message_id: string) => void;
+    loadPrevious: (oldestMsg: number) => void;
+    read: (message_ids: string[]) => void;
 }
 
 export type chatListMode = 'search'|'new'|'default'

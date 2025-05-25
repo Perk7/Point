@@ -32,10 +32,17 @@ body {
   justify-content: center;
   min-width: 320px;
   min-height: 100dvh;
+
+  overflow: hidden;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
 }
 
 button {
   color: #FFF;
+  cursor: pointer;
   padding-top: 1rem;
   padding-bottom: 1rem;
 
@@ -49,6 +56,10 @@ button {
   &:focus,
   &:focus-visible {
     outline: 0;
+  }
+
+  &:disabled {
+    cursor: default;
   }
 }
 
@@ -71,17 +82,20 @@ input[type=email], input[type=text], input[type=number] {
   &:focus-visible {
     outline: 0;
     box-shadow: inset #236aba 1px 1px 8px 2px;
-
-    &:hover {
-        background-color: var(--dark);
-    }
   }
 
   &:hover {
-      background-color: var(--hover);
+    outline: 0;
+    box-shadow: inset #236aba 1px 1px 8px 2px;
   }
 }
 
 h1, h2, h3, h4, h5, p {
   margin: 0;
+}
+
+@media screen and (max-width: 500px) {
+  body {
+    overflow-y: auto;
+  }
 }

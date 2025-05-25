@@ -1,22 +1,36 @@
 import os
-from typing import Annotated
+from typing import Annotated, Optional
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
+from asyncpg import create_pool
+from contextlib import asynccontextmanager
 
 import user_crud
 from cloud_api import CloudApi
 from request_types import *
+from tasks_ws import router as tasks_router
 
 load_dotenv()
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db_pool = await create_pool(
+        dsn=f"postgres://{os.getenv("USER")}:{os.getenv("PASS")}@{os.getenv("HOST")}:{os.getenv("PORT")}/{os.getenv("DB")}"
+    )
+    app.state.db_pool = db_pool
+    #asyncio.create_task(listen_to_notifications(db_pool))
+    yield
+    await db_pool.close()
+
+app = FastAPI(lifespan=lifespan)
+app.include_router(tasks_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[ os.getenv('BACK_AUTH_HOST'), os.getenv('BACK_MSG_HOST'), os.getenv("MONGO_API_HOST")],
     allow_credentials=True, allow_methods=["*"], allow_headers=["*"]
 )
-
 cloud_api = CloudApi()
 
 @app.get("/users/email/{email}")
@@ -91,21 +105,29 @@ async def create_user(email: Annotated[str, Form()], username: Annotated[str, Fo
     
     return { "status": "success" }
 
-@app.put("/users/{email}")
-async def update_user(email: str, user: UserUpdate, avatar: UploadFile | None = File(None)):
+@app.put("/users/")
+async def update_user(email: Annotated[str, Form()], clearing_avatar: Annotated[str, Form()], username: Annotated[str, Form()], avatar: UploadFile | None = File(None)):
     update_data = {}
-    if not user.username:
-        raise HTTPException(status_code=400, detail="Nickname not found")
+    if not email or not username:
+        raise HTTPException(status_code=400, detail="Email and username are require")
     
-    update_data["username"] = user.username
-    if avatar:
+    update_data["username"] = username
+    user = await user_crud.get_user_by_email(email)
+    if 'avatar' in user:
+        update_data["avatar"] = dict(user)['avatar']
+    else: 
+        update_data["avatar"] = ''
+        
+    if avatar and not clearing_avatar:
         saved = await cloud_api.save_avatar(email, avatar)
         if not saved:
             raise HTTPException(status_code=500, detail="Ошибка загрузки аватарки")
         avatar_url = await cloud_api.get_avatar(email)
         update_data["avatar"] = avatar_url
-    else:
+        
+    if clearing_avatar:
         await cloud_api.delete_avatar(email)    
+        update_data["avatar"] = ''
         
     success = await user_crud.update_user(email, update_data)
     if not success:
@@ -185,6 +207,8 @@ async def get_suggested_by_email(email: str):
     
     users = await user_crud.get_similar_users(email)
     return {"users": users}
+
+
 
 if __name__ == "__main__":
     import uvicorn

@@ -73,12 +73,13 @@ class DatabaseAPI:
             files = {"avatar": (avatar.filename, content, avatar.content_type)}
         return await self._request("POST", endpoint, data=data, files=files)
 
-    async def update_user(self, email: str, username: str, avatar: Optional[UploadFile] = None):
-        endpoint = f"/users/{email}"
-        data = {"email": email, "username": username}
+    async def update_user(self, email: str, username: str, avatar: Optional[UploadFile] = None, clearing_avatar: bool=False):
+        endpoint = f"/users/"
+        data = {"email": email, "username": username, "clearing_avatar": clearing_avatar}
         files = None
         if avatar:
-            files = {"avatar": avatar}
+            content = await avatar.read()
+            files = {"avatar": (avatar.filename, content, avatar.content_type)}
         return await self._request("PUT", endpoint, data=data, files=files)
 
     async def delete_user(self, email: str):
