@@ -7,9 +7,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASS}
-      POSTGRES_DB: ${POSTGRES_DB}  
-    ports:
-      - "${POSTGRES_PORT}:${POSTGRES_PORT}"            
+      POSTGRES_DB: ${POSTGRES_DB}           
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./postgres/initdb:/docker-entrypoint-initdb.d
@@ -58,8 +56,6 @@ services:
     image: redis:latest
     command: redis-server --notify-keyspace-events AKE
     container_name: redis
-    ports:
-      - "6379:6379"
     networks:
       - point
 
@@ -80,8 +76,6 @@ services:
   notifications:
     build: notifications
     container_name: notifications
-    ports:
-      - "${MAIL_PORT}:${MAIL_PORT}"
     environment:
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       API_TOKEN: ${NOTIFICATIONS_API_TOKEN}
@@ -132,8 +126,6 @@ services:
       context: mongo
       dockerfile: Dockerfile-mongo
     container_name: mongo
-    ports:
-      - "${MONGO_PORT}:${MONGO_PORT}"
     volumes:
       - mongo-data:/data/db
     environment:
