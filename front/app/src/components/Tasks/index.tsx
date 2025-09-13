@@ -21,7 +21,7 @@ type TasksProps = {
 }
 
 export const Tasks: React.FC<TasksProps> = ({ mode='users' }) => {
-  const { email, selectedTasks, watchTasks, selectedChat, selectNavPage, friends } = useAuthStore();
+  const { email, selectedTasks, watchTasks, chatList, selectedChat, selectNavPage, friends } = useAuthStore();
   const { t } = useTranslation()
 
   const [showModal, setShowModal] = useState(false);
@@ -94,10 +94,13 @@ export const Tasks: React.FC<TasksProps> = ({ mode='users' }) => {
             <h2>{getTitle()}</h2>
           </div>
         }
-        <button onClick={() => {
-          setActiveTask(undefined); 
-          setShowModal(true);
-        }}>+ {t('New task')}</button>
+        <button 
+          disabled={!chatList.length}
+          onClick={() => {
+            setActiveTask(undefined); 
+            setShowModal(true);
+          }}
+        >+ {t('New task')}</button>
       </div>
 
       <DndContext 

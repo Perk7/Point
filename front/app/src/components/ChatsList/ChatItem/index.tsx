@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 import defaultAvatar from '../../../assets/images/default_avatar.svg';
@@ -21,6 +22,7 @@ const statusClasses = {
 }
 
 export const ChatItem: React.FC<ChatItemProps> = ({ chat }) => {
+  const navigate = useNavigate()
   const { t } = useTranslation()
   const { selectedChat, selectChat, userStatuses, selectNavPage, friends, email } = useAuthStore()
   const [loaded, setLoaded] = useState(false)
@@ -60,6 +62,7 @@ export const ChatItem: React.FC<ChatItemProps> = ({ chat }) => {
   function openChat() {
     selectChat(chat._id)
     selectNavPage('chat')
+    navigate('/#chat')
   }
 
   return (  

@@ -70,6 +70,9 @@ services:
       BACK_AUTH_HOST: ${BACK_AUTH_HOST}
       FRONT_HOST: ${FRONT_HOST}
       PORT: ${REDIS_PORT}
+      
+      DEVICE_HOST: ${DEVICE_HOST}
+      LOCAL_HOST: ${LOCAL_HOST}
     networks:
       - point
       
@@ -102,9 +105,12 @@ services:
       DB_HOST: ${DB_HOST}
       MAIL_HOST: ${MAIL_HOST}
       FRONT_HOST: ${FRONT_HOST}
-      MSG_BACK_HOST: ${MSG_BACK_HOST}
+      BACK_MSG_HOST: ${BACK_MSG_HOST}
       MONGO_API_HOST: ${MONGO_API_HOST}
       PORT: ${BACK_AUTH_PORT}
+
+      DEVICE_HOST: ${DEVICE_HOST}
+      LOCAL_HOST: ${LOCAL_HOST}
     networks:
       - point
 
@@ -118,6 +124,12 @@ services:
     - /app/front/app/node_modules
    stdin_open: true
    tty: true
+   environment:
+      VITE_REDIS_HOST: ${REDIS_HOST}
+      VITE_DB_HOST: ${DB_HOST}
+      VITE_BACK_MSG_HOST: ${BACK_MSG_HOST}
+      VITE_MONGO_API_HOST: ${MONGO_API_HOST}
+      VITE_BACK_AUTH_HOST: ${BACK_AUTH_HOST}
    networks:
     - point
 
@@ -157,6 +169,9 @@ services:
       CLOUD_HOST: ${CLOUD_HOST}
       CLOUD_ID: ${CLOUD_ID}
       CLOUD_KEY: ${CLOUD_KEY}
+
+      DEVICE_HOST: ${DEVICE_HOST}
+      LOCAL_HOST: ${LOCAL_HOST}
     depends_on:
       mongo:
         condition: service_healthy
@@ -174,6 +189,9 @@ services:
       DB_HOST: ${DB_HOST}
       FRONT_HOST: ${FRONT_HOST}
       PORT: ${MSG_BACK_PORT}
+
+      DEVICE_HOST: ${DEVICE_HOST}
+      LOCAL_HOST: ${LOCAL_HOST}
     networks:
       - point
 

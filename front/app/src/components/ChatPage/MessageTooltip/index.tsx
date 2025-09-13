@@ -13,7 +13,7 @@ type MessageTooltipProps = {
 }
 
 export const MessageTooltip: React.FC<MessageTooltipProps> = ({ ref, control }) => {
-  const { tooltipMessage, setTooltipMessage } = useAuthStore()
+  const { tooltipMessage, setTooltipMessage, selectedMessages, deleteChat, selectedChat } = useAuthStore()
   const { t } = useTranslation()
 
   function handleCopy() {
@@ -22,7 +22,9 @@ export const MessageTooltip: React.FC<MessageTooltipProps> = ({ ref, control }) 
   }
 
   function handleDelete() {
-    if (tooltipMessage?._id)
+    if (selectedChat?._id && selectedMessages.length === 1 && selectedMessages[0]._id === tooltipMessage?._id)
+      deleteChat(selectedChat._id)
+    else if (tooltipMessage?._id)
       control.remove(tooltipMessage?._id)
     ref.current?.close()
   }

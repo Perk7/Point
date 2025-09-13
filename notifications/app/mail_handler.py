@@ -6,9 +6,7 @@ from email.mime.multipart import MIMEMultipart
 from html_template import create_email_template
 
 def send_confirmation_code(email: str, code: str):
-    '''
-    Отправка письма с *code* в шаблоне на *email* адрес
-    '''
+    '''Send a confirmation code to the specified email address.'''
     sender_email = os.getenv('SMTP_ADDRESS')
     sender_password = os.getenv('SMTP_PASSWORD')
     

@@ -17,7 +17,7 @@ load_dotenv()
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://192.168.0.14:5173", os.getenv("MSG_BACK_HOST"), os.getenv("FRONT_HOST"), os.getenv("MONGO_API_HOST")],
+    allow_origins=[os.getenv("DEVICE_HOST"), os.getenv("LOCAL_HOST"), os.getenv("BACK_MSG_HOST"), os.getenv("FRONT_HOST"), os.getenv("MONGO_API_HOST")],
     allow_credentials=True, allow_methods=["GET", "POST", "OPTIONS", "PUT"], 
     allow_headers=["Access-Control-Allow-Headers", 'Content-Type', 'Authorization', 'Access-Control-Allow-Origin']
 )
@@ -46,6 +46,7 @@ async def request_code(email_request: EmailRequest):
     code = auth_logic.generate_code()
     codeResend = int((datetime.now(timezone.utc) + timedelta(minutes=1)).timestamp())*1000
     await mail_api.send_mail_code(email, code)
+    await redis_api.delete_attempts(email)
     await redis_api.set_code(email, code, codeResend)
         
     return {"codeResend": codeResend, "email": email}
@@ -55,10 +56,35 @@ async def check_code(code_request: CodeRequest, response: Response):
     email = code_request.email
     code = code_request.code
     
+    attempts = await redis_api.get_attempts(email)
+    
+    if attempts['status'] and 'value' in attempts and int(attempts['value']) >= 5:
+        ttl = await redis_api.ttl_attempts(email)
+        if 'value' in ttl and ttl['value'] > 0:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Too many attempts. Try again later"
+            )
+        else:
+            await redis_api.delete_attempts(email)
+    
     saved_code = await redis_api.get_code(email)
     if not saved_code['status'] or (saved_code['status'] and saved_code['value']['code'] != code):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid code")
+        new_attempts = await redis_api.incr_attempts(email)
+        
+        if new_attempts['status'] and new_attempts['value'] >= 5:
+            await redis_api.expire_attempts(email, 300) 
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many attempts. Try again later"
+            )
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid code"
+            )
     
+    await redis_api.delete_attempts(email)
     await redis_api.delete_code(email)
     user = await db_api.get_user_by_email(email)
         
@@ -125,6 +151,13 @@ async def check_access_token(request: AccessTokenRequest, response: Response, re
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Bad request"
+        )
+        
+    user = await db_api.get_user_by_email(email)
+    if not user['status']:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="You're not aouthorized"
         )
         
     decoded_token = auth_logic.check_token(email, access_token, 'access')

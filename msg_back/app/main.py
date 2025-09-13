@@ -10,15 +10,17 @@ load_dotenv()
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://192.168.0.14:5173", os.getenv("FRONT_HOST")],
-    allow_credentials=True, allow_methods=["GET", "POST", "OPTIONS", "DELETE"], 
-    allow_headers=["Access-Control-Allow-Headers", 'Content-Type', 'Authorization', 'Access-Control-Allow-Origin']
+    allow_origins=[os.getenv("DEVICE_HOST"), os.getenv("LOCAL_HOST"), os.getenv("FRONT_HOST")],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS", "DELETE"],
+    allow_headers=["Access-Control-Allow-Headers", "Content-Type", "Authorization", "Access-Control-Allow-Origin"],
 )
 
-app.include_router(friends.router, prefix='')
-app.include_router(search.router, prefix='')
-app.include_router(chats.router, prefix='')
+app.include_router(friends.router, prefix="")
+app.include_router(search.router, prefix="")
+app.include_router(chats.router, prefix="")
+
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=os.getenv('PORT'))
+    uvicorn.run(app, host="0.0.0.0", port=os.getenv("PORT"))

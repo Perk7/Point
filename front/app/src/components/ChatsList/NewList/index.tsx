@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { FadeLoader } from 'react-spinners';
 
 import { CreatingChat, friendItem, friendToolMode } from '../../../types/chats';
@@ -27,6 +28,7 @@ type NewListProps = {
 export const NewList: React.FC<NewListProps> = ({ 
   foundUsers, setToolMode, friends, suggested, setSelectedUser
 }) => {
+  const navigate = useNavigate()
   const { email, createChat, selectChat, selectNavPage } = useAuthStore()
   const [createGroup, setCreateGroup] = useState(false)
   const [selectedUsers, changeSelectedUsers] = useState<string[]>([])
@@ -63,6 +65,7 @@ export const NewList: React.FC<NewListProps> = ({
         closeNewGroup()
         selectChat(id)
         selectNavPage('chat')
+        navigate('/#chat')
       })
       .catch(() => setError('Сannot create group'))
       .finally(() => setLoadingNewGroup(false))
@@ -109,7 +112,7 @@ export const NewList: React.FC<NewListProps> = ({
            </ul>
   else
     return <>
-              <SubmitButton onClick={() => setCreateGroup(true)} className={styles.createButton}>{t('Create a group')}</SubmitButton>
+              <SubmitButton disabled={!friends.length} onClick={() => setCreateGroup(true)} className={styles.createButton}>{t('Create a group')}</SubmitButton>
               {!!friends.length && <>
                 <h3 className={styles.chatsListTitle}>{t('Selected')}:</h3>
                 <ul className={styles.chatsList}>

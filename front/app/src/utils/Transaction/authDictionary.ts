@@ -15,7 +15,8 @@ export const engilshAuth = {
     "Set photo": "Set photo",
     "Continue": "Continue",
     "Nick error": "This nickname already exists, please enter a new one",
-    'Code waiting error': 'Try again after 1 min.'
+    'Code waiting error': 'Try again after 1 min.',
+    "Too many attempts. Try again later": "Too many attempts. Try again later"
 }
 
 export const russianAuth = {
@@ -35,5 +36,6 @@ export const russianAuth = {
     "Set photo": "Выбрать фото",
     "Continue": "Продолжить",
     "Nick error": "Такой никнейм уже существует,пожалуйста, введите новый",
-    'Code waiting error': 'Повторите попытку через 1 мин.'
+    'Code waiting error': 'Повторите попытку через 1 мин.',
+    "Too many attempts. Try again later": "Слишком много попыток. Попробуйте позже"
 }

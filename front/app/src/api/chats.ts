@@ -2,8 +2,9 @@ import axios from "axios"
 import { CreatingChat, ChatListHandler, Message, MessagesHandler, UpdatingChat, messageControlType } from "../types/chats";
 
 const host = window.location.host.split(':')[0]
-const API_URL = `http://${host}:8009/api`
-const WS_URL =  `ws://${host}:8009/ws`
+const port = 8009
+const API_URL =  `http://${host}:${port}/api`
+const WS_URL =  `ws://${host}:${port}/ws`
 
 export async function createChat(email: string, token: string, chat: CreatingChat) {
   try {

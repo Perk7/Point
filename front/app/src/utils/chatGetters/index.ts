@@ -38,7 +38,7 @@ export function getStatus(chat: Chat|undefined, email: string, statuses: {[email
             : { hour: "numeric", minute: "numeric", day: "numeric", month: 'short', year: 'numeric' }
 
       const formatter = new Intl.DateTimeFormat(i18n.language, formatOptions);
-      return statuses[myEmail].reading === chat._id 
+      return statuses[myEmail].typing === chat._id 
           ? i18n.t('Typing...') 
           : statuses[myEmail].online
               ? i18n.t('Online')
@@ -61,7 +61,7 @@ export function getStatusProp(chat: Chat|undefined, email: string, statuses: {[e
     if (!statuses[myEmail])
       return ''
     
-    return statuses[myEmail].reading === chat._id 
+    return statuses[myEmail].typing === chat._id 
       ? 'typing'
       : statuses[myEmail].online
           ? 'online' 
@@ -70,7 +70,7 @@ export function getStatusProp(chat: Chat|undefined, email: string, statuses: {[e
 
 export function hasCommonChat(email: string, chatList: Chat[]) {
   for (const chat of chatList) {
-    if (chat.members.length === 2 && chat.members.map(user => user.email).includes(email))
+    if (chat.members.length === 2 && chat.members.map(user => user.email).includes(email) && !chat.name)
       return chat._id
   }
 

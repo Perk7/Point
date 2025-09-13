@@ -1,7 +1,11 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VAPID_PUBLIC_KEY: string
+  readonly VITE_REDIS_HOST: string
+  readonly VITE_DB_HOST: string
+  readonly VITE_BACK_MSG_HOST: string
+  readonly VITE_MONGO_API_HOST: string
+  readonly VITE_BACK_AUTH_HOST: string
 }
 
 interface ImportMeta {

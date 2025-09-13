@@ -238,7 +238,7 @@ const useSessionStore = create(
             if (!chatsId.includes(get().selectedChat?._id)) {
               set({ selectedChat: undefined })
             }
-            set({ chatList: chats.sort((a, b) => (b.lastUpdated?.time || 0) - (a.lastUpdated?.time || 0)) })
+            set({ chatList: chats.sort((a, b) => (b.lastUpdated?.time || b.createdAt || 0) - (a.lastUpdated?.time || a.createdAt || 0)) })
           },
           onAdd: (data) => {
             set({ chatList: [data, ...get().chatList] })
@@ -264,12 +264,15 @@ const useSessionStore = create(
           },
           onDelete: (deletedChat) => {
             const newChatList = get().chatList.filter(chat => chat._id !== deletedChat)
-            set({ chatList: newChatList })
+            if (get().selectedChat?._id === deletedChat)
+              set({ chatList: newChatList, selectedChat: undefined, selectedNavPage: 'chats' })
+            else
+              set({ chatList: newChatList })
           },
           onKick: (kickedChat) => {
             const newChatList = get().chatList.filter(chat => chat._id !== kickedChat)
             if (get().selectedChat?._id === kickedChat)
-              set({ chatList: newChatList, selectedChat: undefined })
+              set({ chatList: newChatList, selectedChat: undefined, selectedNavPage: 'chats' })
             else
               set({ chatList: newChatList })
           }
@@ -281,7 +284,7 @@ const useSessionStore = create(
         if (!get().selectedChat) return { add: () => {}, update: () => {}, remove: () => {}, loadPrevious: () => {}, read: () => {} }
         const { ws, add, update, remove, loadPrevious, read } = connectChatSocket(localState.email, get().selectedChat?._id || '', {
           onInit: value => set({ selectedMessages: value }),
-          onAdd: value => set({ selectedMessages: get().selectedMessages.concat(value) }),
+          onAdd: value => set({ selectedMessages: (get().selectedMessages || []).concat(value) }),
           onUpdate: value => {
             const updatedList = get().selectedMessages || []
             for (let i = 0; i < updatedList.length; i++) {
@@ -328,7 +331,7 @@ const useSessionStore = create(
         const localState = useLocalStore.getState()
         const result = await createChat(localState.email, localState.token, chat)
         if (!result.status) throw new Error(result.msg)  
-        set({ token: result.token, chatList: [result.chat, ...get().chatList] })
+        set({ token: result.token })
         return result.chat._id
       },
 

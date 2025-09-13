@@ -1,4 +1,5 @@
 import React  from 'react';
+import { useNavigate } from 'react-router';
 
 import { Task } from '../../../types/tasks';
 import useAuthStore from '../../../store';
@@ -17,6 +18,7 @@ type TaskCardProps = {
 };
 
 export const TaskCard: React.FC<TaskCardProps> = ({ mode='users', task, dragAttributes, dragListeners, isDragging, onEdit }) => {
+  const navigate = useNavigate()
   const { chatList, email, selectNavPage, selectChat, friends } = useAuthStore()
 
   function getDeadlineColor() {
@@ -31,7 +33,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({ mode='users', task, dragAttr
   function handleOpenChat(chat_id: string, event: React.MouseEvent<HTMLButtonElement>) {
     event.stopPropagation()
     selectChat(chat_id);
-    selectNavPage('chats')
+    selectNavPage('chat')
+    navigate('/#chat')
   }
 
   return (

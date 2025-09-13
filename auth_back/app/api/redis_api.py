@@ -45,3 +45,18 @@ class RedisAPI:
                 
     async def delete_code(self, email: str):
         return await self._request("DELETE", "/delete-code", params={'email': email})
+    
+    async def delete_attempts(self, email: str):
+        return await self._request("DELETE", "/attempts", params={'email': email})
+    
+    async def get_attempts(self, email: str):
+        return await self._request("GET", "/attempts", params={'email': email})
+    
+    async def incr_attempts(self, email: str):
+        return await self._request("PUT", "/attempts", json={'email': email})
+    
+    async def ttl_attempts(self, email: str):
+        return await self._request("GET", "/attempts/ttl", params={'email': email})
+    
+    async def expire_attempts(self, email: str, seconds: int):
+        return await self._request("PUT", "/attempts/ttl", json={'email': email, 'sec': seconds})

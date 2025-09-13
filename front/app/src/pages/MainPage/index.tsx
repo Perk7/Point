@@ -10,6 +10,7 @@ import { ChatPage } from '../../components/ChatPage';
 import { Tasks } from '../../components/Tasks';
 import { Profile } from '../../components/Profile';
 import { StatusControl } from '../../types/status';
+import { getDeviceType } from '../../utils/deviceType';
 
 export default function MainPage() {
   const { email, chatList, trackingUsers, friends, verifyToken, watchChatList, selectedNavPage, watchUserStatuses, sendMyStatus } = useAuthStore()
@@ -24,10 +25,10 @@ export default function MainPage() {
 
   useEffect(() => { 
     sendMyStatus({
-        lastVisited: Date.now(),
-        online: true,
-        reading: ''
-      })
+      lastVisited: Date.now(),
+      online: true,
+      typing: ''
+    })
 
     if (chatSocket.current)
       chatSocket.current.close()
@@ -35,24 +36,40 @@ export default function MainPage() {
     chatSocket.current = watchChatList()
     userStatusesSocket.current = watchUserStatuses()
 
-    window.addEventListener('beforeunload', () => {
+    const handleBeforeUnload = () => {
       sendMyStatus({
         lastVisited: Date.now(),
         online: false,
-        reading: ''
+        typing: ''
       })
-    })
+    }
+
+    const handleVisibilityChange = () => {
+      if (getDeviceType() === 'mobile')
+        sendMyStatus({
+          lastVisited: Date.now(),
+          online: document.visibilityState !== 'hidden',
+          typing: ''
+        })
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+
       if (chatSocket.current) {
         chatSocket.current.close()
         chatSocket.current = null
       }
       if (userStatusesSocket.current?.ws) {
         userStatusesSocket.current.ws.close()
-        chatSocket.current = null
+        userStatusesSocket.current = null
       }
-  }}, [])
+    }
+  }, [])
 
   useEffect(() => {
     for (const user of friends) {

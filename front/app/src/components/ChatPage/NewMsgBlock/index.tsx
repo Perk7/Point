@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { useNavigate } from 'react-router';
 
 import useAuthStore from '../../../store';
 import { messageControlType, CreatingChat } from '../../../types/chats';
@@ -18,6 +19,7 @@ type NewMsgBlockProps = {
 }
 
 export const NewMsgBlock: React.FC<NewMsgBlockProps> = ({ control }) => {
+  const navigate = useNavigate()
   const { email, selectedChat, selectedUserChat, createChat, selectChat, selectUserChat, selectNavPage } = useAuthStore()
   const [message, setMessage] = useState('')
   const inputRef = useRef<HTMLSpanElement>(null);
@@ -42,7 +44,7 @@ export const NewMsgBlock: React.FC<NewMsgBlockProps> = ({ control }) => {
         name: selectedUserChat?.name
       }
       createChat(chat)
-        .then(id => selectChat(id))
+        .then(id => { selectChat(id); navigate('/#chat') })
         .catch(() => alert('Error sending message'))
     }
     

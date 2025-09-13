@@ -12,6 +12,7 @@ export type Chat = {
     admin?: string;
     lastUpdated?: Message;
     unreadCounts?: { [email: string]: number };
+    createdAt: number;
 }
 
 export type ChatChanges = {
@@ -32,6 +33,7 @@ export type UpdatingChat = {
     admin?: string;
     lastUpdated?: Message;
     unreadCounts?: { [email: string]: number };
+    createdAt?: number;
 }
 
 export type CreatingChat = {

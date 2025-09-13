@@ -1,4 +1,5 @@
 import { MouseEvent, useRef } from 'react';
+import { useNavigate } from 'react-router';
 
 import { friendItem, friendToolMode } from '../../../types/chats';
 import useAuthStore from '../../../store';
@@ -25,6 +26,7 @@ type UserItemProps = {
 export const UserItem: React.FC<UserItemProps> = ({ 
   name, email, avatar, setUser, setMode, lastVisited='', friend=false 
 }) => {                     
+  const navigate = useNavigate()
   const { selectUserChat, selectedChat, selectChat, selectNavPage, chatList, selectedUserChat, email: ownEmail } = useAuthStore()
   const itemRef = useRef<HTMLLIElement>(null)
   
@@ -36,7 +38,8 @@ export const UserItem: React.FC<UserItemProps> = ({
 
   function handleSelect() {
     const commonChat = hasCommonChat(email, chatList)
-
+    
+    navigate('/#chat')
     if (commonChat) {
       selectChat(commonChat)
       selectNavPage('chat')
@@ -44,8 +47,9 @@ export const UserItem: React.FC<UserItemProps> = ({
     }
 
     selectUserChat({
+      createdAt: 1,
       members: [
-        {
+        { 
           username: name,
           email,
           avatar
@@ -57,6 +61,7 @@ export const UserItem: React.FC<UserItemProps> = ({
       ]
     })
     selectChat(undefined)
+    selectNavPage('chat')
   }
 
   function checkIsSelected() {

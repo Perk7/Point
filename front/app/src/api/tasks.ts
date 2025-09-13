@@ -1,7 +1,8 @@
 import { TasksHandler, CreatingTask, UpdatingTask, TasksControl } from "../types/tasks";
 
 const host = window.location.host.split(':')[0]
-const WS_URL =  `ws://${host}:8000/ws`
+const port = 8000
+const WS_URL = `ws://${host}:${port}/ws`
 
 function _connectTasksSocket(type: 'chats'|'users', id: string, handlers: TasksHandler): TasksControl {
   const encodedId = encodeURIComponent(id)

@@ -1,7 +1,8 @@
 import axios, { AxiosError } from "axios"
 
 const host = window.location.host.split(':')[0]
-const API_URL = `http://${host}:8001`
+const port = 8001
+const API_URL = `http://${host}:${port}`
 
 export async function sendCode(email: string) {
     try {
@@ -28,6 +29,8 @@ export async function checkCode(email: string, code: string) {
     } catch (error) {
         if (error instanceof AxiosError && error.response?.status === 400)
             return { status: false, msg: 'Invalid code' }
+        if (error instanceof AxiosError && error.response?.status === 429)
+            return { status: false, msg: "Too many attempts. Try again later" }
         return { status: false, msg: 'Server error' }
     }
 }

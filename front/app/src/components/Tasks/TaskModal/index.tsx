@@ -39,7 +39,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({ onClose, activeTask, contr
       progress: 0,
       deadline: undefined,
       status: 'ToDo' as StatusType,
-      chat_id: (mode === 'users' ? selectedChat?._id : chatList[0]?._id) || ''
+      chat_id: (mode === 'chats' ? selectedChat?._id : chatList[0]?._id) || ''
     }
   }
 
@@ -103,7 +103,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({ onClose, activeTask, contr
           <div>
             <label>{t('Deadline')}:</label>
             <input
-              value={new Date(formData.deadline || Date.now()).toISOString().substring(0, 10)}
+              value={formData.deadline && new Date(formData.deadline).toISOString().substring(0, 10)}
               type="date"
               onChange={(e) => setFormData({ ...formData, deadline: e.target.valueAsNumber })}
             />
@@ -115,8 +115,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({ onClose, activeTask, contr
               value={formData.status}
               onChange={(e) => setFormData({ ...formData, status: e.target.value as StatusType })}
             >
-              {[t('Backlog'), t('ToDo'), t('In progress'), t('Done')].map(status => (
-                <option key={status} value={status}>{status}</option>
+              {['Backlog', 'ToDo', 'In progress', 'Done'].map(status => (
+                <option key={status} value={status}>{t(status)}</option>
               ))}
             </select>
           </div>
@@ -153,7 +153,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({ onClose, activeTask, contr
           }
           <div>
             <button onClick={onClose}>{t('Cancel')}</button>
-            <button onClick={handleSubmit}>{activeTask ? t('Edit') : t('Create')}</button>
+            <button disabled={!formData.chat_id || !formData.name || !formData.status} onClick={handleSubmit}>{activeTask ? t('Edit') : t('Create')}</button>
           </div>
         </div>
       </div>

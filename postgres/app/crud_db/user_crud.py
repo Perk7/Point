@@ -1,109 +1,82 @@
-import os
-import aiopg
 from psycopg2 import sql
 from psycopg2.extras import DictCursor
 
-from dotenv import load_dotenv
+from crud_db.db_conn import get_db_connection
 
-load_dotenv()
-
-async def get_db_connection():
-    return await aiopg.connect(
-        host=os.getenv("HOST"),
-        database=os.getenv("DB"),
-        user=os.getenv("USER"),
-        password=os.getenv("PASS"),
-        port=os.getenv("PORT"),
-    )
-
-
-async def get_user_by_email(email: str) -> tuple|None:
+async def get_user_by_email(email: str) -> tuple | None:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor(cursor_factory=DictCursor) as cur:
-            await cur.execute(
-                "SELECT id, username, email, avatar FROM users WHERE email = %s",
-                (email,),
-            )
-            result = await cur.fetchone()
-            return result if result else None 
+            await cur.execute("SELECT id, username, email, avatar FROM users WHERE email = %s", (email,))
+            return await cur.fetchone()
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
 
 
 async def get_users_list(emails: list[str]) -> list[dict] | None:
     if not emails:
-        return None 
+        return None
 
     placeholders = ','.join(['%s'] * len(emails))
-    query = f"""
-        SELECT id,
-               username,
-               email,
-               avatar
-        FROM users
-        WHERE email IN ({placeholders})
-    """
-
+    query = f"SELECT id, username, email, avatar FROM users WHERE email IN ({placeholders})"
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor(cursor_factory=DictCursor) as cur:
             await cur.execute(query, tuple(emails))
             results = await cur.fetchall()
-            object_results = [{'username': item[1], 'email': item[2], 'avatar': item[3]} for item in results]
-            return object_results if object_results else None
+            return [{'username': r[1], 'email': r[2], 'avatar': r[3]} for r in results] if results else None
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
         
-async def get_user_by_username(username: str) -> tuple|None:
+async def get_user_by_username(username: str) -> tuple | None:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor(cursor_factory=DictCursor) as cur:
-            await cur.execute(
-                "SELECT id, username, email, avatar FROM users WHERE username = %s",
-                (username,),
-            )
-            result = await cur.fetchone()
-            return result if result else None 
+            await cur.execute("SELECT id, username, email, avatar FROM users WHERE username = %s", (username,))
+            return await cur.fetchone()
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
         
         
 async def add_token(email: str, token: str) -> bool:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor() as cur:
-            await cur.execute(
-                "UPDATE users SET tokens = array_append(tokens, %s) WHERE email = %s",
-                (token, email)
-            )
+            await cur.execute("UPDATE users SET tokens = array_append(tokens, %s) WHERE email = %s", (token, email))
             return cur.rowcount > 0
-    except:
+    except Exception:
         return False
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
 
 async def check_token(email: str, token: str) -> bool:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor(cursor_factory=DictCursor) as cur:
             await cur.execute("SELECT tokens FROM users WHERE email = %s", (email,))
             result = await cur.fetchone()
-            if result:
-                tokens = result['tokens']
-                return token in tokens
-            return False
-    except:
+            return token in (result['tokens'] if result else [])
+    except Exception:
         return False
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
 
 async def swap_token(email: str, old_token: str, new_token: str) -> bool:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor() as cur:
             await cur.execute("BEGIN")
-            
             await cur.execute(
                 """
                 UPDATE users 
@@ -113,9 +86,7 @@ async def swap_token(email: str, old_token: str, new_token: str) -> bool:
                 """,
                 (old_token, email, old_token)
             )
-                
-            await cur.execute(
-                """
+            await cur.execute("""
                 UPDATE users 
                 SET tokens = array_append(tokens, %s) 
                 WHERE email = %s
@@ -125,29 +96,30 @@ async def swap_token(email: str, old_token: str, new_token: str) -> bool:
             count = cur.rowcount
             await cur.execute("COMMIT")
             return count
-        
-    except:
-        await conn.rollback()
+    except Exception:
+        if conn:
+            await conn.rollback()
         return False
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
 
 async def remove_token(email: str, token: str) -> bool:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor() as cur:
-            await cur.execute(
-                "UPDATE users SET tokens = array_remove(tokens, %s) WHERE email = %s",
-                (token, email)
-            )
+            await cur.execute("UPDATE users SET tokens = array_remove(tokens, %s) WHERE email = %s", (token, email))
             return cur.rowcount > 0
-    except:
+    except Exception:
         return False
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
 
 
 async def create_user(email: str, username: str, avatar: str|None=None, token: str|None=None) -> bool:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor(cursor_factory=DictCursor) as cur:
@@ -159,7 +131,8 @@ async def create_user(email: str, username: str, avatar: str|None=None, token: s
     except:
         return False
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
 
 async def update_user(email: str, update_fields: dict) -> bool:
     if not update_fields:
@@ -170,7 +143,8 @@ async def update_user(email: str, update_fields: dict) -> bool:
 
     if not valid_fields or 'username' not in valid_fields:
         return False
-
+    
+    conn = None
     try:
         conn = await get_db_connection()
         set_clause = sql.SQL(", ").join(
@@ -185,9 +159,11 @@ async def update_user(email: str, update_fields: dict) -> bool:
     except: 
         return False
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
 
 async def delete_user(email: str) -> bool:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor() as cur:
@@ -196,9 +172,11 @@ async def delete_user(email: str) -> bool:
     except:
         return False
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
         
 async def add_friend(email: str, friend_email: str, friend_nick: str) -> bool:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor() as cur:
@@ -214,9 +192,11 @@ async def add_friend(email: str, friend_email: str, friend_nick: str) -> bool:
     except Exception:
         return False
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
 
 async def remove_friend(email: str, friend_email: str) -> bool:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor() as cur:
@@ -239,9 +219,11 @@ async def remove_friend(email: str, friend_email: str) -> bool:
     except Exception:
         return False
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
 
 async def get_friends(email: str) -> list[dict]:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor(cursor_factory=DictCursor) as cur:
@@ -256,16 +238,15 @@ async def get_friends(email: str) -> list[dict]:
                 (email, )
             )
             result = await cur.fetchall()
-            
-            if result:
-                return [{'email': f[0], 'username': f[1], 'avatar': f[2]} for f in result]
-            return []
+            return [{'email': f[0], 'username': f[1], 'avatar': f[2]} for f in result] if result else []
     except Exception:
         return []
     finally:
-        await conn.close()
-        
+        if conn:
+            await conn.close()
+
 async def search_user(pattern: str) -> list[dict]:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor(cursor_factory=DictCursor) as cur:
@@ -274,18 +255,18 @@ async def search_user(pattern: str) -> list[dict]:
                 SELECT email, username, avatar FROM users
                 WHERE username ILIKE '%%' || %s || '%%' OR email = %s LIMIT 25;
                 """,
-                (pattern, pattern)
+                (pattern, pattern.lower())
             )
             result = await cur.fetchall()
-            if result:
-                return [{'email': f[0], 'username': f[1], 'avatar': f[2]} for f in result]
-            return []
+            return [{'email': f[0], 'username': f[1], 'avatar': f[2]} for f in result] if result else []
     except Exception:
         return []
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()
         
 async def get_similar_users(email: str) -> list[dict]:
+    conn = None
     try:
         conn = await get_db_connection()
         async with conn.cursor(cursor_factory=DictCursor) as cur:
@@ -319,10 +300,9 @@ async def get_similar_users(email: str) -> list[dict]:
                 (email, )
             )
             result = await cur.fetchall()
-            if result:
-                return [{'email': f[0], 'username': f[1], 'avatar': f[2]} for f in result]
-            return []
+            return [{'email': f[0], 'username': f[1], 'avatar': f[2]} for f in result] if result else []
     except Exception:
         return []
     finally:
-        await conn.close()
+        if conn:
+            await conn.close()

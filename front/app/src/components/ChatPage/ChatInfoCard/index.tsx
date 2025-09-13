@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { TooltipRefProps } from 'react-tooltip';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import defaultAvatar from '../../../assets/images/default_avatar.svg'
 import dotMenu from '../../../assets/images/dotmenu_icon.svg'
@@ -15,13 +15,14 @@ import { ChatTooltip } from '../ChatTooltip';
 import styles from './styles.module.css';
 
 export const ChatInfoCard: React.FC = () => {
+  const navigate = useNavigate()
   const { email, selectNavPage, selectChat, language, chatList, selectedChat, selectedUserChat, friends, userStatuses } = useAuthStore()
   
   const [name, setName] = useState(getChatName(selectedChat || selectedUserChat, email, friends))
   const [status, setStatus] = useState(getStatus(selectedChat || selectedUserChat, email, userStatuses))
   const [avatar, setAvatar] = useState(getAvatar(selectedChat || selectedUserChat, email))
 
-  const tooltipRef = useRef<TooltipRefProps>(null)
+  const [tooltipStatus, toggleTooltipStatus] = useState(false)
 
   useEffect(() => {
     window.addEventListener('popstate', closeChat);
@@ -37,15 +38,18 @@ export const ChatInfoCard: React.FC = () => {
     setAvatar(getAvatar(selectedChat || selectedUserChat, email))
   }, [ selectedChat, selectedUserChat, email, userStatuses, language, chatList ])
 
+  useEffect(() => {
+    toggleTooltipStatus(false)
+  }, [selectedChat?._id])
+
   function handleOpenModal() {
-    tooltipRef.current?.open({
-      anchorSelect: `[id='chat-info-overlay']`,
-    })
+    toggleTooltipStatus(!tooltipStatus)
   }
 
   function closeChat() {
     selectChat(undefined)
     selectNavPage('chats')
+    navigate('/#chats')
   }
 
   return (<>
@@ -73,6 +77,6 @@ export const ChatInfoCard: React.FC = () => {
         <IconButton iconLink={dotMenu} onClick={handleOpenModal} id='chat-info-overlay' />
       </div>
     </div>
-    <ChatTooltip ref={tooltipRef} />
+    <ChatTooltip isOpen={tooltipStatus} close={toggleTooltipStatus.bind(null, false)} />
   </>);
 }

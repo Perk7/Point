@@ -16,6 +16,7 @@ class SendCodeRequest(BaseModel):
 
 @app.post("/send-code")
 async def send_code(data: SendCodeRequest, authorization: str = Header()):
+    '''Send a confirmation code to the specified email address.'''
     if not authorization:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
     

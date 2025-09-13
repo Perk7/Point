@@ -1,7 +1,7 @@
 export interface UserStatus {
   lastVisited: number;
   online: boolean;
-  reading: string;
+  typing: string;
 }
 
 export interface StatusUpdate {
@@ -9,7 +9,7 @@ export interface StatusUpdate {
   data: {
     lastVisited: number;
     online: boolean;
-    reading: string;
+    typing: string;
   };
 }
 

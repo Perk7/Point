@@ -56,7 +56,7 @@ export const AuthCode: React.FC = () => {
         ? <Alert success={false} message={t(error)} />
         : t('Sent code')
       }</div>
-      <CodeInput value={code} onChange={setCode} />
+      <CodeInput value={code} onChange={setCode} submit={confirmCode} />
       {loader 
         ? <PulseLoader cssOverride={{margin: "2rem 0 1rem"}} />
         : <ConfirmCode submitHandler={confirmCode} resendHandler={codeRequest} disabled={code.length !== 6} />

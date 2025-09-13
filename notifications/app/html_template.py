@@ -1,7 +1,5 @@
 def create_email_template(code: str) -> str:
-    '''
-    Создать стилизованный шаблон отправляемого сообщения
-    '''
+    '''Create a styled email template for sending messages.'''
     html = f"""
     <!DOCTYPE html>
     <html>
@@ -11,10 +9,10 @@ def create_email_template(code: str) -> str:
         <style>
             body {{ font-family: 'Arial', sans-serif; line-height: 1.6; }}
             .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
-            .header {{ background: #007BFF; color: white; padding: 20px; text-align: center; }}
+            .header {{ background: #26313c; color: white; padding: 20px; text-align: center; }}
             .logo {{ font-size: 24px; font-weight: bold; }}
-            .content {{ background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }}
-            .code {{ font-size: 24px; font-weight: bold; color: #007BFF; padding: 15px; background: #e9ecef; border-radius: 5px; text-align: center; }}
+            .content {{ background: #f8f9fa; font-size: 16px; color: #000; font-weight: 700; padding: 20px; border-radius: 8px; margin: 20px 0; }}
+            .code {{ font-size: 24px; font-weight: bold; color: #26313c; padding: 15px; background: #e9ecef; border-radius: 5px; text-align: center; }}
         </style>
     </head>
     <body>

@@ -1,4 +1,8 @@
 div.tooltip {
+    position: absolute;
+    top: 5rem;
+    left: calc(50% - 7.75rem);
+
     cursor: default;
     display: flex;
     flex-direction: column;
@@ -6,7 +10,6 @@ div.tooltip {
 
     padding: 0.5rem 1rem 1rem;
     margin-top: 1.5rem;
-    transform: translateX(-5rem);
     border-radius: 0.5rem;
     font-size: 1rem;
     
@@ -48,10 +51,23 @@ div.tooltip {
     }
 }
 
+.tooltipWrapper {
+    z-index: 4;
+    position: fixed;
+    top: 0;
+    left: 35rem;
+    right: 0;
+    bottom: 0;
+
+    background-color: #0008;
+}
+
 @media screen and (max-width: 1500px) {
     div.tooltip {
+        top: 4rem;
+        left: calc(50% - 6.125rem);
+
         margin-top: 1rem;
-        transform: translateX(max(-6rem, calc(-1*(100dvw - 28rem)/5)));
         font-size: 0.9rem;
         
         backdrop-filter: blur(10px);
@@ -66,10 +82,14 @@ div.tooltip {
             }
         }
     }
+
+    .tooltipWrapper {
+        left: 25rem;
+    }
 }
 
 @media screen and (max-width: 750px) {
-    div.tooltip {
-        transform: translateX(calc(-1*(100dvw - 210px)/2));
+    .tooltipWrapper {
+        left: 0;
     }
 }

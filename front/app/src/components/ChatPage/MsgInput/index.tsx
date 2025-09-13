@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import useAuthStore from '../../../store';
 import { useDebounce } from '../../../hooks/useDebounce';
+import { isTouchDevice } from '../../../utils/deviceType';
 
 import styles from './styles.module.css';
 
@@ -20,11 +21,7 @@ export const MsgInput: React.FC<MsgInputProps> = ({ value = '', onChange, send, 
 
   const setTypingStatus = useDebounce(handleStopTyping, 1000)
 
-  const isTouchDevice = useRef(
-    'ontouchstart' in window || 
-    navigator.maxTouchPoints > 0 || 
-    window.matchMedia('(pointer: coarse)').matches
-  );
+  const isTouch = useRef(isTouchDevice());
 
   useEffect(() => {
     if (inputRef.current && inputRef.current.innerText !== value) {
@@ -34,11 +31,12 @@ export const MsgInput: React.FC<MsgInputProps> = ({ value = '', onChange, send, 
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLSpanElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
-      if (isTouchDevice.current && isFocused) {
+      if (isTouch.current && isFocused) {
         return;
       } else {
         e.preventDefault();
-        handleSend();
+        if (value)
+          handleSend();
       }
     }
   };
@@ -54,7 +52,7 @@ export const MsgInput: React.FC<MsgInputProps> = ({ value = '', onChange, send, 
     const text = ev.currentTarget.innerText;
     onChange(text.trim() ? text : text.trim());
     sendMyStatus({
-      reading: selectedChat?._id || '',
+      typing: selectedChat?._id || '',
       lastVisited: Date.now(),
       online: true,
     })
@@ -63,7 +61,7 @@ export const MsgInput: React.FC<MsgInputProps> = ({ value = '', onChange, send, 
 
   function handleStopTyping() {
     sendMyStatus({
-      reading: '',
+      typing: '',
       lastVisited: Date.now(),
       online: true,
     })

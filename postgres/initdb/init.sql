@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     name VARCHAR(100) NOT NULL,
     descr TEXT,
     executors TEXT[],
-    deadline TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    deadline TIMESTAMP,
     progress FLOAT,
     status task_status NOT NULL,
     chat_id VARCHAR(100) NOT NULL
@@ -46,6 +46,7 @@ BEGIN
             'data', row_to_json(NEW)
         );
     END IF;
+    -- Notify listeners about task changes; payload is a JSON object with 'operation' (INSERT, UPDATE, DELETE) and 'data' (task row or relevant fields for DELETE)
     PERFORM pg_notify('task_changes', payload::text);
     RETURN NULL;
 END;

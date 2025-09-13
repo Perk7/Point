@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef } from 'react';
 import { TooltipRefProps } from 'react-tooltip';
+import { useNavigate } from 'react-router';
 
 import useAuthStore from '../../store';
 import { messageControlType } from '../../types/chats';
@@ -13,7 +14,8 @@ import { NewMsgBlock } from './NewMsgBlock';
 import styles from './styles.module.css';
 
 export const ChatPage: React.FC = () => {
-  const { selectedChat, selectedUserChat, selectedMessages, watchMessageList } = useAuthStore()
+  const navigate = useNavigate()
+  const { selectedChat, selectedUserChat, selectChat, selectedMessages, watchMessageList, selectNavPage } = useAuthStore()
   const messageControl = useRef<messageControlType>({ add: () => {}, update: () => {}, remove: () => {}, loadPrevious: () => {}, read: () => {} })
   const { t } = useTranslation()
   const tooltipRef = useRef<TooltipRefProps>(null)
@@ -29,6 +31,15 @@ export const ChatPage: React.FC = () => {
         messageControl.current.ws.close()
     }
   }, [selectedChat?._id])
+
+  useEffect(() => {
+    if (!(selectedChat || selectedUserChat) && window.outerWidth <= 750) {
+      selectChat(undefined)
+      selectNavPage('chats')
+      navigate('/#chats')
+    }
+
+  }, [ selectedChat, selectedUserChat ])
 
   return (
     <div className={styles.chatBlock}>

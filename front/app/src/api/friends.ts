@@ -1,7 +1,8 @@
 import axios from "axios"
 
 const host = window.location.host.split(':')[0]
-const API_URL = `http://${host}:8007`
+const port = 8007
+const API_URL = `http://${host}:${port}`
 
 export async function searchUsers(email: string, pattern: string, token: string) {
     try {

@@ -1,6 +1,5 @@
-import { Tooltip, TooltipRefProps } from 'react-tooltip';
 import { useTranslation } from 'react-i18next';
-import { RefObject, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import binIcon from '../../../assets/images/bin_icon.svg'
 import editIcon from '../../../assets/images/edit_icon.svg'
@@ -13,12 +12,13 @@ import styles from './styles.module.css';
 import { ChatControlModal } from '../ChatControlModal';
 
 type ChatTooltipProps = {
-  ref: RefObject<TooltipRefProps|null>
+  isOpen: boolean,
+  close: () => void
 }
 
 type modalStatusType = 'members'|'leave'|'delete'|'edit'
 
-export const ChatTooltip: React.FC<ChatTooltipProps> = ({ ref }) => {
+export const ChatTooltip: React.FC<ChatTooltipProps> = ({ close, isOpen }) => {
   const { selectedChat, email } = useAuthStore()
   const { t } = useTranslation()
 
@@ -26,9 +26,13 @@ export const ChatTooltip: React.FC<ChatTooltipProps> = ({ ref }) => {
   const [modalStatus, setModalStatus] = useState<modalStatusType>('members')
 
   function handleVariantsClick(status: modalStatusType) {
-    ref.current?.close()
     setModalStatus(status)
     toggleModal(true)
+  }
+
+  function closeOnBlur(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.target === event.currentTarget) 
+      close()
   }
 
   useEffect(() => {
@@ -68,15 +72,11 @@ export const ChatTooltip: React.FC<ChatTooltipProps> = ({ ref }) => {
   }
 
   return (<>
-    <Tooltip
-      ref={ref}
-      clickable place='bottom-end'
-      offset={15} wrapper='div'
-      className={styles.tooltip}
-      noArrow openOnClick
-    >
-      {getAvailableButtons()}
-    </Tooltip>
+    <div onClick={closeOnBlur} hidden={!isOpen} className={styles.tooltipWrapper}>
+      <div className={styles.tooltip}>
+        {getAvailableButtons()}
+      </div>
+    </div>
     {modalOpened && <ChatControlModal status={modalStatus} onClose={() => toggleModal(false)} />}
   </>);
 }

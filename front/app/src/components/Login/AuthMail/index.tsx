@@ -39,7 +39,7 @@ export const AuthMail: React.FC = () => {
 
   return (
     <>
-      <MailInput value={mail} onChange={setMail} disabled={loader} />
+      <MailInput value={mail} onChange={setMail} disabled={loader} submit={handleSubmit} />
       <Alert success={false} message={t(error)} />
       {loader 
         ? <PulseLoader />

@@ -5,6 +5,7 @@ import { TooltipRefProps } from 'react-tooltip';
 import FlatList from 'flatlist-react/lib';
 
 import bottomIcon from '../../../assets/images/bottom_icon.svg'
+import defaultAvatar from '../../../assets/images/default_avatar.svg'
 
 import useAuthStore from '../../../store';
 import { Message as MessageType } from '../../../types/chats';
@@ -181,15 +182,22 @@ export const MessagesList: React.FC<MessagesListProps> = ({ messages, tooltipRef
         if (!divider) {
           setTimeout(setAllowToObserver.bind(null, true), 200)
         }
-        setTimeout(setLoadingMore.bind(null, false), 200)
       }
+      setTimeout(setLoadingMore.bind(null, false), 200)
     }, 50)
   }, [ items ])
 
   function avatarForMessage(sender: string) {
     const chat = selectedChat || selectedUserChat;
-    if (chat)
-      return chat.members.filter(user => user.email === sender)[0]?.avatar ?? ''
+    if (chat) {
+      const inMembers = chat.members.filter(user => user.email === sender)[0]?.avatar 
+      if (inMembers) return inMembers
+
+      const inFriends = friends.filter(user => user.email === sender)[0]?.avatar 
+      if (inFriends) return inFriends
+      
+      return defaultAvatar
+    }
     return ''
   }
 

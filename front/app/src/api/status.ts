@@ -3,8 +3,9 @@ import axios from "axios"
 import { UserStatus, StatusUpdate, StatusHandler } from "../types/status"
 
 const host = window.location.host.split(':')[0]
-const API_URL = `http://${host}:8003`
-const WS_URL =  `ws://${host}:8003/ws`
+const port = 8003
+const API_URL = `http://${host}:${port}`
+const WS_URL = `ws://${host}:${port}/ws`
 
 export async function updateStatus(email: string, status: UserStatus) {
   try {

@@ -30,7 +30,7 @@ type ChatControlModalProps = {
 }
 
 export const ChatControlModal: React.FC<ChatControlModalProps> = ({ onClose, status }) => {
-  const { email, selectedChat, friends, editChat, deleteChat, leaveChat, setAvatar, getAvatar, avatar } = useAuthStore()
+  const { email, selectedChat, selectNavPage, friends, editChat, deleteChat, leaveChat, setAvatar, getAvatar, avatar } = useAuthStore()
   const { t } = useTranslation()
 
   const [name, setName] = useState(getChatName(selectedChat, email, friends))
@@ -78,12 +78,13 @@ export const ChatControlModal: React.FC<ChatControlModalProps> = ({ onClose, sta
     }
 
     leaveChat(updatingChat)
-      .then(() => { onClose(); })
+      .then(() => { onClose(); selectNavPage('chats') })
       .catch(() => { setError('Error leaving chat') })
   }
 
   function deleteGroup() {
     deleteChat(selectedChat?._id || '')
+      .then(() => { selectNavPage('chats') })
       .catch(() => { setError('Error deleting chat') })
   }
 
