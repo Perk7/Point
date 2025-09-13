@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 from auth_middleware import auth_middleware
 from request_types import FriendCD
-from utils import ProxyRequests
+from routes.utils import ProxyRequests
 
 router = APIRouter()
 load_dotenv()

@@ -7,6 +7,8 @@ from fastapi import HTTPException, status
 load_dotenv()
 
 class RedisAPI:
+    """ Wrapper for Redis microservice HTTP endpoints """
+
     def __init__(self):
         self.host = os.getenv('REDIS_HOST')
     

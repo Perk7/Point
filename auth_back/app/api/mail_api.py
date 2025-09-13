@@ -1,22 +1,26 @@
 import os
+
 from dotenv import load_dotenv
 import httpx
-
 from fastapi import HTTPException, status
 
 load_dotenv()
 
 class MailAPI:
+    """ Client wrapper for sending emails via the mail microservice """
+
     def __init__(self):
         self.api_key = os.getenv('API_TOKEN')
         self.host = os.getenv('MAIL_HOST')
-    
+
     async def send_mail_code(self, email: str, code: str):
+        """ Send a one-time code to `email` using the mail service """
+        url = f"{self.host}/send-code"
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+
         async with httpx.AsyncClient() as client:
             try:
-                headers = {"Authorization": f"Bearer {self.api_key}"}
-                response = await client.post(self.host+'/send-code', json={"email": email, "code": code}, headers=headers)
-            
+                response = await client.post(url, json={"email": email, "code": code}, headers=headers)
             except httpx.RequestError as e:
                 print(f"Request error: {str(e)}")
                 raise HTTPException(

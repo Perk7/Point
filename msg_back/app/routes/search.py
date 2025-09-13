@@ -4,7 +4,7 @@ from fastapi import HTTPException, APIRouter, status, Response, Cookie, Header
 from dotenv import load_dotenv
 
 from auth_middleware import auth_middleware
-from utils import ProxyRequests
+from routes.utils import ProxyRequests
 
 router = APIRouter()
 load_dotenv()

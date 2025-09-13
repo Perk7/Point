@@ -1,19 +1,24 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class EmailRequest(BaseModel):
-    email: str
+    """ Request body containing an email address """
+    email: str = Field(..., description="Email address of the user")
+
 
 class CodeRequest(BaseModel):
-    email: str
-    code: str
+    """ Request body for submitting a verification code """
+
+    email: str = Field(..., description="Email address the code was sent to")
+    code: str = Field(..., description="Verification code (6 digits)")
+
 
 class AccessTokenRequest(BaseModel):
-    email: str
+    """ Request body that includes email used to verify tokens """
 
-class SendCodeRequest(BaseModel):
-    code: str
-    email: str
+    email: str = Field(..., description="Email address of the user")
 
 class RegistrationRequest(BaseModel):
+    """ Request body for completing registration with nickname and email """
+
     nickname: str
     email: str
