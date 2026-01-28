@@ -322,7 +322,7 @@ async def ws_chat(ws: WebSocket):
                         )
 
                         # Update chat's last_updated_message_id if this was the last message
-                        if chat_row['last_updated_message_id'] == mid:
+                        if str(chat_row["last_updated_message_id"]) == str(mid):
                             previous_message = await db.fetchrow(
                                 "SELECT id FROM messages WHERE chat_id = $1 ORDER BY time DESC LIMIT 1",
                                 chat_id

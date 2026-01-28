@@ -8,7 +8,6 @@ import httpx
 
 from serializers import transform_postgres_record
 from utils import fetch_users_info
-from connections import chat_list_connections
 
 from chats_routes.auth_middleware import auth_middleware
 from chats_routes.request_types import СreateChatRequest
@@ -76,16 +75,6 @@ async def create_chat(
         "unreadCounts": {member: 0 for member in payload.get('members', [])}
     }}
     result['token'] = token
-
-    # Notify members via WebSocket
-    emails = payload.get('members', [])
-    for email_key, conns in list(chat_list_connections.items()):
-        if email_key in emails:
-            for ws in list(conns):
-                try:
-                    await ws.send_json({"type": "chat_insert", "id": chat_id, "data": result["chat"]})
-                except RuntimeError:
-                    continue
 
     return result
 
