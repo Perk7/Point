@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 
-import useAuthStore from '../../../store';
+import useFriendsStore from '../../../store/friends';
 import { Chat, chatListMode, friendItem } from '../../../types/chats';
 import { useDebounce } from '../../../hooks/useDebounce';
 
@@ -30,8 +30,7 @@ export const SearchBlock: React.FC<SearchBlockProps> = ({
   searchString, setSearchString, mode, setMode, 
   chatList, setFoundChats, setFoundUsers, setLoading, setError 
 }) => {
-
-  const { searchUsers } = useAuthStore()
+  const { searchUsers } = useFriendsStore()
   const { t } = useTranslation()
   
   const [openedSearch, setSearch] = useState(false)

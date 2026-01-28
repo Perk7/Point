@@ -5,7 +5,12 @@ import { useTranslation } from 'react-i18next';
 import defaultAvatar from '../../../assets/images/default_avatar.svg';
 
 import { Chat } from '../../../types/chats';
-import useAuthStore from '../../../store';
+
+import useAuthStore from '../../../store/auth';
+import useChatsStore from '../../../store/chats';
+import useFriendsStore from '../../../store/friends';
+import useMainStore from '../../../store/main';
+
 import { getValidFriendName } from '../../../utils/friendsCheck';
 import { getStatus, getAvatar, getChatName, getStatusProp } from '../../../utils/chatGetters';
 
@@ -24,7 +29,10 @@ const statusClasses = {
 export const ChatItem: React.FC<ChatItemProps> = ({ chat }) => {
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const { selectedChat, selectChat, userStatuses, selectNavPage, friends, email } = useAuthStore()
+  const { selectedChat, selectChat, userStatuses } = useChatsStore()
+  const { selectNavPage } = useMainStore()
+  const { friends } = useFriendsStore()
+  const { email } = useAuthStore()
   const [loaded, setLoaded] = useState(false)
 
   const [status, setStatus] = useState<'typing'|''|'online'>('')

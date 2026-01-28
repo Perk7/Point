@@ -4,7 +4,10 @@ import { useNavigate } from 'react-router';
 import { FadeLoader } from 'react-spinners';
 
 import { CreatingChat, friendItem, friendToolMode } from '../../../types/chats';
-import useAuthStore from '../../../store';
+
+import useAuthStore from '../../../store/auth';
+import useChatsStore from '../../../store/chats';
+import useMainStore from '../../../store/main';
 
 import { UserItem } from '../UserItem';
 import { Alert } from '../../ui/Alert';
@@ -29,7 +32,9 @@ export const NewList: React.FC<NewListProps> = ({
   foundUsers, setToolMode, friends, suggested, setSelectedUser
 }) => {
   const navigate = useNavigate()
-  const { email, createChat, selectChat, selectNavPage } = useAuthStore()
+  const { email } = useAuthStore()
+  const { selectNavPage } = useMainStore()
+  const { createChat, selectChat } = useChatsStore()
   const [createGroup, setCreateGroup] = useState(false)
   const [selectedUsers, changeSelectedUsers] = useState<string[]>([])
   const [groupName, setGroupName] = useState('')

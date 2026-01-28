@@ -45,7 +45,7 @@ services:
       CLOUD_KEY: ${CLOUD_KEY}
       BACK_AUTH_HOST: ${BACK_AUTH_HOST}
       BACK_MSG_HOST: ${BACK_MSG_HOST}
-      MONGO_API_HOST: ${MONGO_API_HOST}
+      MONGO_API_HOST: ${CHATS_API_HOST}
       SERVER_PORT: ${DB_PORT}
     ports:
       - "${DB_PORT}:${DB_PORT}"
@@ -106,7 +106,7 @@ services:
       MAIL_HOST: ${MAIL_HOST}
       FRONT_HOST: ${FRONT_HOST}
       BACK_MSG_HOST: ${BACK_MSG_HOST}
-      MONGO_API_HOST: ${MONGO_API_HOST}
+      MONGO_API_HOST: ${CHATS_API_HOST}
       PORT: ${BACK_AUTH_PORT}
 
       DEVICE_HOST: ${DEVICE_HOST}
@@ -114,58 +114,65 @@ services:
     networks:
       - point
 
-  front:
-   container_name: front
-   build: front
-   ports:
-    - "${FRONT_PORT}:${FRONT_PORT}"
-   volumes:
-    - .:/app
-    - /app/front/app/node_modules
-   stdin_open: true
-   tty: true
-   environment:
-      VITE_REDIS_HOST: ${REDIS_HOST}
-      VITE_DB_HOST: ${DB_HOST}
-      VITE_BACK_MSG_HOST: ${BACK_MSG_HOST}
-      VITE_MONGO_API_HOST: ${MONGO_API_HOST}
-      VITE_BACK_AUTH_HOST: ${BACK_AUTH_HOST}
-   networks:
-    - point
+  # front:
+  #  container_name: front
+  #  build: front
+  #  ports:
+  #   - "${FRONT_PORT}:${FRONT_PORT}"
+  #  volumes:
+  #   - .:/app
+  #   - /app/front/app/node_modules
+  #  stdin_open: true
+  #  tty: true
+  #  environment:
+  #     VITE_REDIS_HOST: ${REDIS_HOST}
+  #     VITE_DB_HOST: ${DB_HOST}
+  #     VITE_BACK_MSG_HOST: ${BACK_MSG_HOST}
+  #     VITE_MONGO_API_HOST: ${CHATS_API_HOST}
+  #     VITE_BACK_AUTH_HOST: ${BACK_AUTH_HOST}
+  #  networks:
+  #   - point
 
-  mongo:
+  chats_postgres:
     build:
-      context: mongo
-      dockerfile: Dockerfile-mongo
-    container_name: mongo
+      context: ./chats-postgres
+      dockerfile: Dockerfile-postgres
+    container_name: chats-postgres
     volumes:
-      - mongo-data:/data/db
+      - chats-postgres-data:/var/lib/postgresql/data
     environment:
-      - MONGO_INITDB_REPLICA_SET_NAME=rs0
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+      POSTGRES_USER: ${CHATS_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${CHATS_DB_PASSWORD:-password}
+      POSTGRES_DB: ${CHATS_DB_NAME:-chats_db}
     healthcheck:  
-      test: ["CMD", "mongosh", "--eval", "db.runCommand('ping')"]
+      test: ["CMD-SHELL", "pg_isready -U ${CHATS_DB_USER:-postgres}"]
       interval: 10s
       timeout: 10s
       retries: 5
     networks:
       - point
 
-  mongo_api:
+  chats_api:
     build:
-      context: mongo
+      context: ./chats-postgres
       dockerfile: Dockerfile-api
-    container_name: mongo_api
+    container_name: chats_api
     ports:
-      - "${MONGO_API_PORT}:${MONGO_API_PORT}"
+      - "${CHATS_API_PORT}:${CHATS_API_PORT}"
     environment:
-      PORT: ${MONGO_API_PORT}
-      MONGO_PORT: ${MONGO_PORT}
-      MONGO_HOST: ${MONGO_HOST}
+      PORT: ${CHATS_API_PORT}
+      USERS_DB_HOST: ${DB_HOST}
+      USERS_DB_PORT: ${DB_PORT}
+      
+      DB_HOST: chats-postgres
+      DB_PORT: 5432
+      DB_NAME: ${CHATS_DB_NAME:-chats_db}
+      DB_USER: ${CHATS_DB_USER:-postgres}
+      DB_PASSWORD: ${CHATS_DB_PASSWORD:-password}
       BACK_MSG_HOST: ${BACK_MSG_HOST}
       BACK_AUTH_HOST: ${BACK_AUTH_HOST}
       FRONT_HOST: ${FRONT_HOST}
-      DB_HOST: ${DB_HOST}
+      DB_HOST_API: ${DB_HOST}
       CLOUD_HOST: ${CLOUD_HOST}
       CLOUD_ID: ${CLOUD_ID}
       CLOUD_KEY: ${CLOUD_KEY}
@@ -173,7 +180,7 @@ services:
       DEVICE_HOST: ${DEVICE_HOST}
       LOCAL_HOST: ${LOCAL_HOST}
     depends_on:
-      mongo:
+      chats_postgres:
         condition: service_healthy
     networks:
       - point
@@ -185,7 +192,7 @@ services:
       - "${MSG_BACK_PORT}:${MSG_BACK_PORT}"
     environment:
       BACK_AUTH_HOST: ${BACK_AUTH_HOST}
-      MONGO_API_HOST: ${MONGO_API_HOST}
+      MONGO_API_HOST: ${CHATS_API_HOST}
       DB_HOST: ${DB_HOST}
       FRONT_HOST: ${FRONT_HOST}
       PORT: ${MSG_BACK_PORT}
@@ -197,7 +204,7 @@ services:
 
 volumes:
   postgres_data:
-  mongo-data:
+  chats-postgres-data:
 
 networks:
   point:

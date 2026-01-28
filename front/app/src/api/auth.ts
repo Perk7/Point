@@ -150,7 +150,7 @@ export async function editAccount(
         if (error instanceof AxiosError && error.response?.status === 401)
             return { status: false, msg: 'Unauthorized' }
         if (error instanceof AxiosError && error.response?.status === 403)
-            return { status: false, msg: 'Username already exist' }
+            return { status: false, msg: 'Username already exists' }
         if (error instanceof AxiosError && error.response?.status === 400)
             return { status: false, msg: 'Dublicate' }
 

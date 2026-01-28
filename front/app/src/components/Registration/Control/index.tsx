@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PulseLoader } from 'react-spinners';
 
-import useAuthStore from '../../../store';
+import useAuthStore from '../../../store/auth';
+import useMainStore from '../../../store/main';
 
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
@@ -18,7 +19,8 @@ type ControlProps = {
 }
 
 export const Control: React.FC<ControlProps> = ({ setImageSrc }) => {
-  const { avatar, getAvatar, setAvatar, email, registrate } = useAuthStore()
+  const { email, registrate } = useAuthStore()
+  const { avatar, getAvatar, setAvatar } = useMainStore()
   const [avatarUrl, setAvatarUrl] = useState('')
   const [nick, setNick] = useState('');
   const [error, setError] = useState('')

@@ -1,7 +1,10 @@
 import React, { useEffect, useState }  from 'react';
 
 import { StatusType, CreatingTask, Task, UpdatingTask, TasksControl } from '../../../types/tasks';
-import useAuthStore from '../../../store';
+
+import useAuthStore from '../../../store/auth';
+import useFriendsStore from '../../../store/friends';
+import useChatsStore from '../../../store/chats';
 
 import styles from './styles.module.css'
 import { getChatName } from '../../../utils/chatGetters';
@@ -16,7 +19,9 @@ type TaskModalProps = {
 };
 
 export const TaskModal: React.FC<TaskModalProps> = ({ onClose, activeTask, controls, mode='users'}) => {
-  const { chatList, email, selectedChat, friends } = useAuthStore()
+  const { email } = useAuthStore()
+  const { chatList, selectedChat } = useChatsStore()
+  const { friends } = useFriendsStore()
   const [formData, setFormData] = useState<CreatingTask|UpdatingTask>(getInitialFormData());
 
   useEffect(() => {

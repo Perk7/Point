@@ -2,7 +2,12 @@ import React  from 'react';
 import { useNavigate } from 'react-router';
 
 import { Task } from '../../../types/tasks';
-import useAuthStore from '../../../store';
+
+import useAuthStore from '../../../store/auth';
+import useMainStore from '../../../store/main';
+import useFriendsStore from '../../../store/friends';
+import useChatsStore from '../../../store/chats';
+
 import { getChatName } from '../../../utils/chatGetters';
 
 import styles from './styles.module.css'
@@ -19,7 +24,10 @@ type TaskCardProps = {
 
 export const TaskCard: React.FC<TaskCardProps> = ({ mode='users', task, dragAttributes, dragListeners, isDragging, onEdit }) => {
   const navigate = useNavigate()
-  const { chatList, email, selectNavPage, selectChat, friends } = useAuthStore()
+  const { email } = useAuthStore()
+  const { chatList, selectChat } = useChatsStore()
+  const { selectNavPage } = useMainStore()
+  const { friends } = useFriendsStore()
 
   function getDeadlineColor() {
     if (!task.deadline) return 'inherit';

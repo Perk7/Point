@@ -1,8 +1,8 @@
 import { Chat, friendItem } from "../../types/chats"
 import { UserStatus } from "../../types/status"
 import { getValidFriendName } from "../friendsCheck"
-import { getMembersRest } from "../Transaction"
-import i18n from "../Transaction"
+import { getMembersRest } from "../translation"
+import i18n from "../translation"
 
 import defaultAvatar from '../../assets/images/default_avatar.svg'
 

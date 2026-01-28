@@ -2,7 +2,10 @@ import { MouseEvent, useRef } from 'react';
 import { useNavigate } from 'react-router';
 
 import { friendItem, friendToolMode } from '../../../types/chats';
-import useAuthStore from '../../../store';
+
+import useAuthStore from '../../../store/auth';
+import useMainStore from '../../../store/main';
+import useChatsStore from '../../../store/chats';
 
 import addIcon from '../../../assets/images/add_icon.svg';
 import editIcon from '../../../assets/images/edit_icon.svg';
@@ -27,7 +30,9 @@ export const UserItem: React.FC<UserItemProps> = ({
   name, email, avatar, setUser, setMode, lastVisited='', friend=false 
 }) => {                     
   const navigate = useNavigate()
-  const { selectUserChat, selectedChat, selectChat, selectNavPage, chatList, selectedUserChat, email: ownEmail } = useAuthStore()
+  const { selectUserChat, selectedChat, selectChat, chatList, selectedUserChat } = useChatsStore()
+  const { selectNavPage } = useMainStore()
+  const { email: ownEmail } = useAuthStore()
   const itemRef = useRef<HTMLLIElement>(null)
   
   function handleClick(mode: friendToolMode, event: MouseEvent) {

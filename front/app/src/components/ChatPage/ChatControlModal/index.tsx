@@ -7,7 +7,11 @@ import addIcon from '../../../assets/images/add_icon.svg'
 import defaultAvatar from '../../../assets/images/default_avatar.svg'
 
 import { getChatName } from '../../../utils/chatGetters';
-import useAuthStore from '../../../store';
+
+import useAuthStore from '../../../store/auth';
+import useMainStore from '../../../store/main';
+import useChatsStore from '../../../store/chats';
+import useFriendsStore from '../../../store/friends';
 
 import { ImagePicker } from '../../ui/ImagePicker';
 import { Button } from '../../ui/Button';
@@ -30,7 +34,10 @@ type ChatControlModalProps = {
 }
 
 export const ChatControlModal: React.FC<ChatControlModalProps> = ({ onClose, status }) => {
-  const { email, selectedChat, selectNavPage, friends, editChat, deleteChat, leaveChat, setAvatar, getAvatar, avatar } = useAuthStore()
+  const { email } = useAuthStore()
+  const { selectNavPage, setAvatar, getAvatar, avatar } = useMainStore()
+  const { selectedChat, editChat, deleteChat, leaveChat } = useChatsStore()
+  const { friends } = useFriendsStore()
   const { t } = useTranslation()
 
   const [name, setName] = useState(getChatName(selectedChat, email, friends))

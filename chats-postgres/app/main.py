@@ -1,51 +1,55 @@
 import asyncio
 import os
+import json
+import sys
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from dotenv import load_dotenv
-from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo import ASCENDING
 
 from ws_routes.watchers import start_watchers
 from ws_routes.ws import ws_router
 from chats_routes.chats import api_router
-
 from cloud_api import CloudApi
+from connections import DatabaseConnection
 
 load_dotenv()
 
-REPLICA_SET = "rs0"
-MONGO_HOST = os.getenv('MONGO_HOST', 'localhost')
-MONGO_PORT = os.getenv('MONGO_PORT', '27017')
-MONGO_URI = f"mongodb://{MONGO_HOST}:{MONGO_PORT}/?replicaSet={REPLICA_SET}"
-DATABASE = os.getenv('DATABASE', 'Chatsnmessages')
+DB_HOST = os.getenv('DB_HOST', 'localhost')
+DB_PORT = os.getenv('DB_PORT', '5432')
+DB_NAME = os.getenv('DB_NAME', 'chats_db')
+DB_USER = os.getenv('DB_USER', 'postgres')
+DB_PASSWORD = os.getenv('DB_PASSWORD', 'password')
+DATABASE_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+REDIS_HOST = os.getenv('REDIS_HOST', 'localhost')
+REDIS_PORT = os.getenv('REDIS_PORT', '6379')
 DB_API = os.getenv('DB_HOST')
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    client = AsyncIOMotorClient(MONGO_URI)
-    db = client[DATABASE]
-
-    app.state.mongo_client = client
-    app.state.db = db
-    app.state.chats_collection = db["chats"]
-    app.state.messages_collection = db["messages"]
-
-    await app.state.messages_collection.create_index([("time", ASCENDING)])
-
+    # Initialize database connection
+    db_conn = DatabaseConnection()
+    try:
+        await db_conn.connect(DATABASE_URL)
+    except Exception as e:
+        raise
+    
+    app.state.db = db_conn
     app.state.cloud_api = CloudApi()
     app.state.db_api = DB_API
 
-    await start_watchers(app)
+    # Start change stream watchers
+    try:
+        await start_watchers(app)
+    except Exception as e:
+        raise
 
     try:
         yield
     finally:
-        client = getattr(app.state, 'mongo_client', None)
-        if client:
-            client.close()
+        # Close database connection
+        await db_conn.disconnect()
 
 app = FastAPI(lifespan=lifespan)
 
@@ -57,9 +61,10 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+
 app.include_router(api_router, prefix="/api")
 app.include_router(ws_router, prefix='/ws')
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv('PORT', 8000)))
+    uvicorn.run(app, host="0.0.0.0", port=os.getenv('PORT'))

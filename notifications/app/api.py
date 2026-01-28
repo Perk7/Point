@@ -14,9 +14,7 @@ class SendCodeRequest(BaseModel):
     code: str
     email: str
 
-@app.post("/send-code")
-async def send_code(data: SendCodeRequest, authorization: str = Header()):
-    '''Send a confirmation code to the specified email address.'''
+def check_bearer_token(authorization: str):
     if not authorization:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
     
@@ -26,7 +24,12 @@ async def send_code(data: SendCodeRequest, authorization: str = Header()):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Bearer token required"
         )
-    
+
+@app.post("/send-code")
+async def send_code(data: SendCodeRequest, authorization: str = Header()):
+    '''Send a confirmation code to the specified email address.'''
+    check_bearer_token(authorization)
+      
     if len(data.code) != 6 or not data.code.isdigit():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

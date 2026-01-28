@@ -2,14 +2,14 @@ import { useTranslation } from 'react-i18next';
 import React from 'react';
 
 import styles from './styles.module.css';
-import useAuthStore from '../../../store';
+import useMainStore from '../../../store/main';
 
 type SwitchLanguageProps = {
   propStyles?: string
 }
 
 export const SwitchLanguage: React.FC<SwitchLanguageProps> = ({ propStyles = '' }) => {
-  const { setLanguage } = useAuthStore()
+  const { setLanguage } = useMainStore()
   const { i18n } = useTranslation();
   
   const toggleLanguage = () => {

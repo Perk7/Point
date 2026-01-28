@@ -1,6 +1,6 @@
 import { isToday, isYesterday, format } from 'date-fns'
 import { ru, enUS } from 'date-fns/locale'
-import i18n from '../Transaction'
+import i18n from '../translation'
 
 export function getDateLabel(date: Date) {
     if (isToday(date)) return i18n.t('today')

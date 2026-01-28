@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
-import useAuthStore from '../../store';
+import useAuthStore from '../../store/auth';
 
 import { MainBlock } from '../../components/Registration/MainBlock';
 import { SwitchLanguage } from '../../components/ui/SwitchLanguage';

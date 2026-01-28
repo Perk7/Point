@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 import { TooltipRefProps } from 'react-tooltip';
 import { useNavigate } from 'react-router';
 
-import useAuthStore from '../../store';
+import useChatsStore from '../../store/chats';
+import useMainStore from '../../store/main';
 import { messageControlType } from '../../types/chats';
 
 import { ChatInfoCard } from './ChatInfoCard';
@@ -15,7 +16,8 @@ import styles from './styles.module.css';
 
 export const ChatPage: React.FC = () => {
   const navigate = useNavigate()
-  const { selectedChat, selectedUserChat, selectChat, selectedMessages, watchMessageList, selectNavPage } = useAuthStore()
+  const { selectedChat, selectedUserChat, selectChat, selectedMessages, watchMessageList } = useChatsStore()
+  const { selectNavPage } = useMainStore()
   const messageControl = useRef<messageControlType>({ add: () => {}, update: () => {}, remove: () => {}, loadPrevious: () => {}, read: () => {} })
   const { t } = useTranslation()
   const tooltipRef = useRef<TooltipRefProps>(null)

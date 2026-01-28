@@ -2,7 +2,8 @@ import { Tooltip, TooltipRefProps } from 'react-tooltip';
 import { useTranslation } from 'react-i18next';
 import { RefObject } from 'react';
 
-import useAuthStore from '../../../store';
+import useChatsStore from '../../../store/chats';
+
 import { messageControlType } from '../../../types/chats';
 
 import styles from './styles.module.css';
@@ -13,7 +14,7 @@ type MessageTooltipProps = {
 }
 
 export const MessageTooltip: React.FC<MessageTooltipProps> = ({ ref, control }) => {
-  const { tooltipMessage, setTooltipMessage, selectedMessages, deleteChat, selectedChat } = useAuthStore()
+  const { tooltipMessage, setTooltipMessage, selectedMessages, deleteChat, selectedChat } = useChatsStore()
   const { t } = useTranslation()
 
   function handleCopy() {

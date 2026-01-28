@@ -3,7 +3,8 @@ import { TooltipRefProps } from 'react-tooltip';
 
 import { Avatar } from '../../ui/Avatar';
 
-import useAuthStore from '../../../store';
+import useChatsStore from '../../../store/chats';
+
 import { Message as MessageType } from '../../../types/chats';
 
 import styles from './styles.module.css';
@@ -18,7 +19,7 @@ type MessageProps = {
 }
 
 const MessageComponent: React.FC<MessageProps> = ({ isOpp=false, message, groupAvatar='', groupUsername='', tooltipRef, 'data-message-id': dataMessageId }) => {
-  const { setTooltipMessage, tooltipMessage } = useAuthStore()
+  const { setTooltipMessage, tooltipMessage } = useChatsStore()
   const [stringTime, setStringTime] = useState('')
   const [stringList, setStringList] = useState<Array<string>>([])
 

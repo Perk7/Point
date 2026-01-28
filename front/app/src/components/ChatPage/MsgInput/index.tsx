@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import useAuthStore from '../../../store';
+import useChatsStore from '../../../store/chats';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { isTouchDevice } from '../../../utils/deviceType';
 
@@ -15,7 +15,7 @@ type MsgInputProps = {
 }
 
 export const MsgInput: React.FC<MsgInputProps> = ({ value = '', onChange, send, inputRef }) => {
-  const { sendMyStatus, selectedChat } = useAuthStore()
+  const { sendMyStatus, selectedChat } = useChatsStore()
   const { t } = useTranslation()
   const [isFocused, setIsFocused] = useState(false);
 

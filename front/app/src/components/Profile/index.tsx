@@ -13,16 +13,18 @@ import { TextInput } from '../ui/TextInput';
 import { SubmitButton } from '../ui/SubmitButton';
 import { IconButton } from '../ui/IconButton';
 
-import useAuthStore from '../../store';
+import useAuthStore from '../../store/auth';
+import useMainStore from '../../store/main';
+import useFriendsStore from '../../store/friends';
 
 import styles from './styles.module.css'
 import { Alert } from '../ui/Alert';
 import { ImagePicker } from '../ui/ImagePicker';
 
 export const Profile: React.FC = () => {
-  const { 
-    setEmail, logOut, email, getMe, selectedNavPage, getAvatar, avatar, setAvatar, editAccount
-  } = useAuthStore()
+  const { setEmail, logOut, email } = useAuthStore()
+  const { getMe } = useFriendsStore()
+  const { selectedNavPage, getAvatar, avatar, setAvatar, editAccount } = useMainStore()
   const navigate = useNavigate()
   const { t } = useTranslation()
 
@@ -71,7 +73,7 @@ export const Profile: React.FC = () => {
     setLoading(true)
     editAccount(email, editableUsername, getAvatar(), avatarCleared, username !== editableUsername)
       .then(() => { updateUserInfo() })
-      .catch(msg => { setError(msg) })
+      .catch(msg => { setError(msg.message) })
       .finally(() => setLoading(false))
   }
 

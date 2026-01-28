@@ -5,6 +5,7 @@ class Chat(BaseModel):
     ''' A chat between users '''
     members: List[EmailStr]
     name: Optional[str] = None
+    description: Optional[str] = None
     avatar: Optional[HttpUrl] = None
     admin: Optional[str] = None
     lastUpdated: Optional[int] = None
@@ -15,7 +16,7 @@ class Message(BaseModel):
     time: int
     chatId: int
     sender: EmailStr
-    text: Optional[str] = None
+    content: Optional[str] = None
     media: Optional[List[HttpUrl]] = None
     read: List[EmailStr] = []
     reply: Optional[int] = None

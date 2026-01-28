@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PulseLoader } from 'react-spinners';
 
-import useAuthStore from '../../../store/index';
+import useAuthStore from '../../../store/auth';
 
 import { SubmitButton } from '../../ui/SubmitButton';
 import { MailInput } from '../MailInput';

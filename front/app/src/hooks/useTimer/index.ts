@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import useAuthStore from '../../store';
+import useAuthStore from '../../store/auth';
 
 export default function useTimer(): number {
   const { codeSent } = useAuthStore()

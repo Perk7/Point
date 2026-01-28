@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
-import useAuthStore from '../../store';
+import useAuthStore from '../../store/auth';
 
 import styles from '../../global_styles/innerPages.module.css';
 

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import useAuthStore from '../../../store';
+import useChatsStore from '../../../store/chats';
 
 import { ChatItem } from '../ChatItem';
 
@@ -8,7 +8,7 @@ import styles from './styles.module.css';
 
 export const DefaultList: React.FC = () => {
   const { t } = useTranslation()
-  const { chatList } = useAuthStore()
+  const { chatList } = useChatsStore()
 
   if (chatList?.length)
     return <ul className={styles.chatsList}>

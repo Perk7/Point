@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
-import './utils/Transaction'
+import './utils/translation'
 import './index.css'
 
 import Login from './pages/Login';

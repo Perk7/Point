@@ -5,7 +5,11 @@ import { useTranslation } from 'react-i18next';
 
 import backIcon from '../../assets/images/back_icon.svg'
 
-import useAuthStore from '../../store';
+import useAuthStore from '../../store/auth';
+import useMainStore from '../../store/main';
+import useFriendsStore from '../../store/friends';
+import useChatsStore from '../../store/chats';
+
 import { TasksControl, StatusType, Task } from '../../types/tasks';
 
 import { TaskModal } from './TaskModal'
@@ -21,7 +25,10 @@ type TasksProps = {
 }
 
 export const Tasks: React.FC<TasksProps> = ({ mode='users' }) => {
-  const { email, selectedTasks, watchTasks, chatList, selectedChat, selectNavPage, friends } = useAuthStore();
+  const { email } = useAuthStore();
+  const { selectNavPage } = useMainStore();
+  const { friends } = useFriendsStore();
+  const { selectedTasks, watchTasks, chatList, selectedChat } = useChatsStore();
   const { t } = useTranslation()
 
   const [showModal, setShowModal] = useState(false);

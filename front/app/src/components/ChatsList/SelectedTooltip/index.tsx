@@ -3,7 +3,7 @@ import { Tooltip } from 'react-tooltip';
 import { useTranslation } from 'react-i18next';
 
 import styles from './styles.module.css';
-import useAuthStore from '../../../store';
+import useFriendsStore from '../../../store/friends';
 import { friendToolMode } from '../../../types/chats';
 
 type SelectedTooltipProps = {
@@ -21,7 +21,7 @@ const btnLiteral = {
 
 export const SelectedTooltip: React.FC<SelectedTooltipProps> = ({ email, name, mode, clearSearch }) => {
   const { t } = useTranslation()
-  const { addFriend, editFriend, removeFriend, updateFriendsList } = useAuthStore()
+  const { addFriend, editFriend, removeFriend, updateFriendsList } = useFriendsStore()
 
   const [editedUsername, setEditedUsername] = useState(name)
   const [title, setTitle] = useState('')

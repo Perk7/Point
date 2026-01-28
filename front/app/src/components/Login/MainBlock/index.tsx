@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import useAuthStore from '../../../store/index';
+import useAuthStore from '../../../store/auth';
 
 import { MainTitle } from '../../ui/MainTitle';
 import { SubMainTitle } from '../../ui/SubMainTitle';

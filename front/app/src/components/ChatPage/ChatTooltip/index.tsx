@@ -6,7 +6,8 @@ import editIcon from '../../../assets/images/edit_icon.svg'
 import leaveIcon from '../../../assets/images/leave_icon.svg'
 import usersIcon from '../../../assets/images/users_icon.svg'
 
-import useAuthStore from '../../../store';
+import useAuthStore from '../../../store/auth';
+import useChatStore from '../../../store/chats';
 
 import styles from './styles.module.css';
 import { ChatControlModal } from '../ChatControlModal';
@@ -19,7 +20,8 @@ type ChatTooltipProps = {
 type modalStatusType = 'members'|'leave'|'delete'|'edit'
 
 export const ChatTooltip: React.FC<ChatTooltipProps> = ({ close, isOpen }) => {
-  const { selectedChat, email } = useAuthStore()
+  const { email } = useAuthStore()
+  const { selectedChat } = useChatStore()
   const { t } = useTranslation()
 
   const [modalOpened, toggleModal] = useState(false)

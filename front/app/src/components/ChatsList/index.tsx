@@ -6,7 +6,9 @@ import { SearchBlock } from './SearchBlock';
 import { SelectedTooltip } from './SelectedTooltip';
 
 import { Chat, chatListMode, friendItem, friendToolMode } from '../../types/chats';
-import useAuthStore from '../../store';
+
+import useChatsStore from '../../store/chats';
+import useFriendsStore from '../../store/friends';
 
 import styles from './styles.module.css';
 import { Alert } from '../ui/Alert';
@@ -16,7 +18,8 @@ import { SearchList } from './SearchList';
 
 export const ChatsList: React.FC = () => { 
   const { t } = useTranslation()
-  const {friends, updateFriendsList, getSimilarUsers, chatList } = useAuthStore()
+  const { chatList } = useChatsStore()
+  const { getSimilarUsers, updateFriendsList, friends } = useFriendsStore()
 
   const [foundChats, setFoundChats] = useState<Array<Chat>>([])
   const [foundUsers, setFoundUsers] = useState<Array<friendItem>|null>(null)

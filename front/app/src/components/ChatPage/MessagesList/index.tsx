@@ -7,7 +7,11 @@ import FlatList from 'flatlist-react/lib';
 import bottomIcon from '../../../assets/images/bottom_icon.svg'
 import defaultAvatar from '../../../assets/images/default_avatar.svg'
 
-import useAuthStore from '../../../store';
+import useAuthStore from '../../../store/auth';
+import useChatStore from '../../../store/chats';
+import useFriendsStore from '../../../store/friends';
+import useMainStore from '../../../store/main';
+
 import { Message as MessageType } from '../../../types/chats';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { getDateLabel } from '../../../utils/dateParser';
@@ -32,7 +36,10 @@ type ItemsList = Array<MessageListItem | DateListItem | DividerItem>
 
 export const MessagesList: React.FC<MessagesListProps> = ({ messages, tooltipRef, loadMore, readMessages }) => {
   const { t } = useTranslation()
-  const { email, language, selectedChat, selectedUserChat, friends } = useAuthStore()
+  const { email } = useAuthStore()
+  const { selectedChat, selectedUserChat } = useChatStore()
+  const { language } = useMainStore()
+  const { friends } = useFriendsStore()
   const [items, setItems] = useState<ItemsList|null>(null)
   
   const [currentScroll, setCurrentScroll] = useState(0)

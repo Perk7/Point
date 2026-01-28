@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 
-import useAuthStore from '../../store';
+import useAuthStore from '../../store/auth';
+import useChatsStore from '../../store/chats';
+import useFriendsStore from '../../store/friends';
+import useMainStore from '../../store/main';
 
 import styles from './styles.module.css';
 import { NavBar } from '../../components/NavBar';
@@ -13,7 +16,10 @@ import { StatusControl } from '../../types/status';
 import { getDeviceType } from '../../utils/deviceType';
 
 export default function MainPage() {
-  const { email, chatList, trackingUsers, friends, verifyToken, watchChatList, selectedNavPage, watchUserStatuses, sendMyStatus } = useAuthStore()
+  const { verifyToken, email } = useAuthStore()
+  const { chatList, trackingUsers, watchChatList, watchUserStatuses, sendMyStatus } = useChatsStore()
+  const { selectedNavPage } = useMainStore()
+  const { friends } = useFriendsStore()
   const navigate = useNavigate()
   const chatSocket = useRef<WebSocket|null>(null)
   const userStatusesSocket = useRef<StatusControl|null>(null)

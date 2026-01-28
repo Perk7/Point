@@ -60,6 +60,7 @@ export const engilshMain = {
     'Error removing chat': 'Error removing chat',
     'Error adding user': 'Error adding user',
     'Error removing user': 'Error removing user',
+    'Username already exists': 'Username already exists',
     'Users list': 'Users list',
     "New messages": "New messages",
     'Tasks in chat with': 'Tasks in chat with'
@@ -131,6 +132,7 @@ export const russianMain = {
     'Error removing chat': 'Ошибка удаления чата',
     'Error adding user': 'Ошибка добавления в группу',
     'Error removing user': 'Ошибка исключения из группы',
+    'Username already exists': 'Пользователь с таким именем уже существует',
     'Online': 'В сети',
     'Typing...': 'Печатает...',
     'Last visited': 'Был(а) в сети',

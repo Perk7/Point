@@ -6,7 +6,11 @@ import dotMenu from '../../../assets/images/dotmenu_icon.svg'
 import backIcon from '../../../assets/images/back_icon.svg'
 
 import { getChatName, getStatus, getAvatar } from '../../../utils/chatGetters';
-import useAuthStore from '../../../store';
+
+import useAuthStore from '../../../store/auth';
+import useMainStore from '../../../store/main';
+import useFriendsStore from '../../../store/friends';
+import useChatStore from '../../../store/chats';
 
 import { Avatar } from '../../ui/Avatar';
 import { IconButton } from '../../ui/IconButton';
@@ -16,8 +20,11 @@ import styles from './styles.module.css';
 
 export const ChatInfoCard: React.FC = () => {
   const navigate = useNavigate()
-  const { email, selectNavPage, selectChat, language, chatList, selectedChat, selectedUserChat, friends, userStatuses } = useAuthStore()
-  
+  const { email } = useAuthStore()
+  const { selectNavPage, language } = useMainStore()
+  const { selectChat, chatList, selectedChat, selectedUserChat, userStatuses } = useChatStore()
+  const { friends } = useFriendsStore()
+
   const [name, setName] = useState(getChatName(selectedChat || selectedUserChat, email, friends))
   const [status, setStatus] = useState(getStatus(selectedChat || selectedUserChat, email, userStatuses))
   const [avatar, setAvatar] = useState(getAvatar(selectedChat || selectedUserChat, email))

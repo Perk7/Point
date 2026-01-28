@@ -1,7 +1,10 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router';
 
-import useAuthStore from '../../../store';
+import useAuthStore from '../../../store/auth';
+import useChatsStore from '../../../store/chats';
+import useMainStore from '../../../store/main';
+
 import { messageControlType, CreatingChat } from '../../../types/chats';
 
 import { MsgInput } from '../MsgInput';
@@ -20,7 +23,9 @@ type NewMsgBlockProps = {
 
 export const NewMsgBlock: React.FC<NewMsgBlockProps> = ({ control }) => {
   const navigate = useNavigate()
-  const { email, selectedChat, selectedUserChat, createChat, selectChat, selectUserChat, selectNavPage } = useAuthStore()
+  const { selectedChat, selectedUserChat, createChat, selectChat, selectUserChat } = useChatsStore()
+  const { selectNavPage } = useMainStore()
+  const { email } = useAuthStore()
   const [message, setMessage] = useState('')
   const inputRef = useRef<HTMLSpanElement>(null);
   

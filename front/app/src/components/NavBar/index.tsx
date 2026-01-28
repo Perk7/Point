@@ -6,7 +6,7 @@ import profileIcon from '../../assets/images/profile_icon.svg';
 import chatsIcon from '../../assets/images/chats_icon.svg';
 
 import styles from './styles.module.css';
-import useAuthStore from '../../store';
+import useMainStore from '../../store/main';
 
 const navItems = [
   {
@@ -27,7 +27,7 @@ const navItems = [
 ]
 
 export const NavBar: React.FC = () => {
-  const { selectNavPage, selectedNavPage } = useAuthStore()
+  const { selectNavPage, selectedNavPage } = useMainStore()
   const navigate = useNavigate()
   const { t } = useTranslation()
 

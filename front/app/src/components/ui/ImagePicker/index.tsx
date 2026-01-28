@@ -3,7 +3,7 @@ import Cropper from 'react-easy-crop';
 import { Point, Area } from 'react-easy-crop';
 import { useTranslation } from 'react-i18next';
 
-import useAuthStore from '../../../store';
+import useMainStore from '../../../store/main';
 
 import { Modal } from '../../ui/Modal';
 import { Button } from '../../ui/Button';
@@ -18,7 +18,7 @@ interface ImagePickerProps {
 }
 
 export const ImagePicker: React.FC<ImagePickerProps> = ({ imageSrc, setImageSrc, global=false }) => {
-  const { setAvatar } = useAuthStore()
+  const { setAvatar } = useMainStore()
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area|null>(null);

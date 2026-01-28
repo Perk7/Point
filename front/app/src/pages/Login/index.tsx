@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 
-import useAuthStore from '../../store';
+import useAuthStore from '../../store/auth';
 
 import { MainBlock } from '../../components/Login/MainBlock';
 import { SwitchLanguage } from '../../components/ui/SwitchLanguage';
