@@ -380,10 +380,75 @@ async def ws_chat(ws: WebSocket):
                         )
                         
                         log_action(email, chat_id, 'read', 'success', f"marked {count} messages as read")
+
+                        # Broadcast read receipts to all connections in this chat immediately
+                        try:
+                            for conn in list(chat_conns.get(chat_id, [])):
+                                await safe_send_json(conn, {
+                                    "type": 'messages_read',
+                                    "email": email,
+                                    "messages": message_ids
+                                })
+                        except Exception as _e:
+                            ws_logger.debug(f"Failed to broadcast immediate read receipts: {_e}")
+                        # Also notify chat-list subscribers about updated chat (unread counts etc.)
+                        try:
+                            # Fetch latest chat info and unread counts
+                            chat_row = await db.fetchrow(
+                                "SELECT * FROM chats WHERE id = $1",
+                                chat_id
+                            )
+                            if chat_row:
+                                members = chat_row.get('members', [])
+                                chat_doc = transform_postgres_record(chat_row)
+                                chat_doc['members'] = await fetch_users_info(members)
+
+                                unread_rows = await db.fetch(
+                                    "SELECT user_email, count FROM unread_counts WHERE chat_id = $1",
+                                    chat_id
+                                )
+                                chat_doc['unreadCounts'] = {r['user_email']: r['count'] for r in unread_rows}
+
+                                # Refresh lastUpdated message from DB so its read_by includes our recent updates
+                                if chat_doc.get('last_updated_message_id'):
+                                    try:
+                                        msg_row = await db.fetchrow(
+                                            "SELECT * FROM messages WHERE id = $1",
+                                            chat_doc['last_updated_message_id']
+                                        )
+                                        if msg_row:
+                                            chat_doc['lastUpdated'] = transform_postgres_record(msg_row)
+                                    except Exception as _e:
+                                        ws_logger.debug(f"Failed to fetch lastUpdated message: {_e}")
+
+                                # Build changed object: always send unreadCounts, include lastUpdated when available
+                                changed = {'unreadCounts': chat_doc['unreadCounts']}
+                                if 'lastUpdated' in chat_doc:
+                                    changed['lastUpdated'] = chat_doc['lastUpdated']
+
+                                payload = {
+                                    "type": "chat_update",
+                                    "id": chat_id,
+                                    "data": {"full": chat_doc, "updated": changed}
+                                }
+
+                                # Send update to every member's chat-list connections
+                                for member in members:
+                                    for conn in list(chat_list_connections.get(member, [])):
+                                        try:
+                                            await safe_send_json(conn, payload)
+                                        except Exception as _e:
+                                            ws_logger.debug(f"Failed sending chat_update to {member}: {_e}")
+
+                                ws_logger.debug(f"Broadcasted chat_update for chat {chat_id} after read by {email}")
+                        except Exception as _e:
+                            ws_logger.debug(f"Failed to broadcast chat_update to chat list: {_e}")
                     except Exception as e:
                         log_error(email, f'chat[{chat_id}]', e, "read messages action")
                         await safe_send_json(ws, {"type": "error", "message": "Failed to mark messages as read"})
                 
+                    
+                        
                 else:
                     ws_logger.warning(f"Unknown action '{action}' from {email} on chat {chat_id}")
 

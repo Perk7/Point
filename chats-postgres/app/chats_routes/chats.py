@@ -98,6 +98,10 @@ async def edit_chat(
     payload_dict.pop('id', None)
     payload_dict.pop('updated_at', None)
     payload_dict.pop('_id', None)
+    payload_dict.pop('unreadCounts', None)
+    payload_dict.pop('lastUpdated', None)
+    payload_dict.pop('last_updated_message_id', None)
+    payload_dict.pop('created_at', None)
 
     try:
         # Check if user is the admin of this chat
