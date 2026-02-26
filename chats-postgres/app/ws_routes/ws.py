@@ -1,6 +1,8 @@
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 import json
 import asyncio
+import os
+import httpx
 
 from serializers import transform_postgres_record
 from utils import fetch_users_info, transform_unread_counts
@@ -13,6 +15,26 @@ from ws_routes.logger import ws_logger, KEEP_ALIVE_INTERVAL, log_connection, log
 ws_router = APIRouter()
 
 MESSAGE_PAGE_LIMIT = 100
+BACK_AUTH_URL = os.getenv('BACK_AUTH_HOST', '')
+
+
+async def _verify_ws_access(email: str, token: str, refresh_token: str) -> bool:
+    if not BACK_AUTH_URL:
+        return False
+    if not token:
+        return False
+    auth_header = token if token.lower().startswith("bearer ") else f"Bearer {token}"
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.post(
+                f"{BACK_AUTH_URL}/verify-token",
+                json={"email": email},
+                headers={"Authorization": auth_header},
+                cookies={"refresh_token": refresh_token} if refresh_token else {},
+            )
+    except httpx.RequestError:
+        return False
+    return resp.status_code == 200
 
 @ws_router.websocket('/chats')
 async def ws_chats(ws: WebSocket):
@@ -23,7 +45,9 @@ async def ws_chats(ws: WebSocket):
     try:
         ws_logger.debug("Accepting WebSocket and waiting for init message...")
         init = await ws_accept_and_get_init(ws)
-        email = init.get('email')
+        email = (init.get('email') or '').strip().lower()
+        token = (init.get('token') or '').strip()
+        refresh_token = (ws.cookies or {}).get('refresh_token')
         ws_logger.info(f"Received init for chat list: email={email}")
         
         if not email:
@@ -115,12 +139,25 @@ async def ws_chat(ws: WebSocket):
     try:
         ws_logger.debug("Accepting WebSocket and waiting for init message...")
         init = await ws_accept_and_get_init(ws)
-        email = init.get('email')
-        chat_id = init.get('chat_id')
+        email = (init.get('email') or '').strip().lower()
+        chat_id = (init.get('chat_id') or '').strip()
+        token = (init.get('token') or '').strip()
+        refresh_token = (ws.cookies or {}).get('refresh_token')
         ws_logger.info(f"Received init: email={email}, chat_id={chat_id}")
         
         if not email or not chat_id:
             ws_logger.warning(f"Invalid init data - email: {email}, chat_id: {chat_id}")
+            await ws.close(code=1008)
+            return
+
+        # Ensure user can access this chat before opening message stream.
+        membership = await db.fetchval(
+            "SELECT 1 FROM chats WHERE id = $1 AND $2 = ANY(members)",
+            chat_id,
+            email,
+        )
+        if not membership:
+            ws_logger.warning(f"Forbidden chat access: email={email}, chat_id={chat_id}")
             await ws.close(code=1008)
             return
 
@@ -198,6 +235,11 @@ async def ws_chat(ws: WebSocket):
                     if not msg:
                         await safe_send_json(ws, {"type": "error", "message": "Missing message data"})
                         continue
+                    sender = (msg.get('sender') or '').strip().lower()
+                    if sender != email:
+                        await safe_send_json(ws, {"type": "error", "message": "Sender mismatch"})
+                        log_action(email, chat_id, 'add', 'failed', 'sender mismatch')
+                        continue
                     
                     try:
                         # Insert message
@@ -209,7 +251,7 @@ async def ws_chat(ws: WebSocket):
                         msg_result = await db.fetchval(
                             insert_query,
                             chat_id,
-                            msg.get('sender'),
+                            sender,
                             msg.get('content'),
                             msg.get('time'),
                             [],
@@ -225,8 +267,6 @@ async def ws_chat(ws: WebSocket):
                         
                         if chat_row:
                             members = chat_row['members']
-                            sender = msg.get('sender')
-                            
                             # Update chat's last_updated_message_id
                             await db.execute(
                                 "UPDATE chats SET last_updated_message_id = $1, updated_at = $2 WHERE id = $3",
@@ -262,6 +302,18 @@ async def ws_chat(ws: WebSocket):
                     
                     try:
                         mid = msg.get('id')
+                        message_row = await db.fetchrow(
+                            "SELECT sender FROM messages WHERE id = $1 AND chat_id = $2",
+                            mid,
+                            chat_id,
+                        )
+                        if not message_row:
+                            await safe_send_json(ws, {"type": "error", "message": "Message not found"})
+                            continue
+                        if (message_row['sender'] or '').strip().lower() != email:
+                            await safe_send_json(ws, {"type": "error", "message": "Forbidden"})
+                            log_action(email, chat_id, 'update', 'failed', f"forbidden message_id={mid}")
+                            continue
                         await db.execute(
                             "UPDATE messages SET content = $1, updated_at = $2 WHERE id = $3",
                             msg.get('content'),
@@ -281,8 +333,9 @@ async def ws_chat(ws: WebSocket):
                             continue
 
                         message_row = await db.fetchrow(
-                            "SELECT * FROM messages WHERE id = $1",
-                            mid
+                            "SELECT * FROM messages WHERE id = $1 AND chat_id = $2",
+                            mid,
+                            chat_id,
                         )
                         if not message_row:
                             ws_logger.warning(f"Message {mid} not found for deletion")
@@ -297,6 +350,10 @@ async def ws_chat(ws: WebSocket):
                             continue
 
                         sender = message_row['sender']
+                        if (sender or '').strip().lower() != email:
+                            await safe_send_json(ws, {"type": "error", "message": "Forbidden"})
+                            log_action(email, chat_id, 'delete', 'failed', f"forbidden message_id={mid}")
+                            continue
                         members = chat_row['members']
                         read_by = message_row.get('read_by', [])
                         read_users = set(read_by) if read_by else set()
@@ -351,8 +408,9 @@ async def ws_chat(ws: WebSocket):
                         updated_count = 0
                         for msg_id in message_ids:
                             msg_row = await db.fetchrow(
-                                "SELECT read_by FROM messages WHERE id = $1",
-                                msg_id
+                                "SELECT read_by FROM messages WHERE id = $1 AND chat_id = $2",
+                                msg_id,
+                                chat_id,
                             )
                             
                             if msg_row:
@@ -360,9 +418,10 @@ async def ws_chat(ws: WebSocket):
                                 if email not in read_by:
                                     read_by_list = list(read_by) + [email]
                                     await db.execute(
-                                        "UPDATE messages SET read_by = $1 WHERE id = $2",
+                                        "UPDATE messages SET read_by = $1 WHERE id = $2 AND chat_id = $3",
                                         read_by_list,
-                                        msg_id
+                                        msg_id,
+                                        chat_id,
                                     )
                                     updated_count += 1
 
@@ -399,7 +458,7 @@ async def ws_chat(ws: WebSocket):
                                 chat_id
                             )
                             if chat_row:
-                                members = chat_row.get('members', [])
+                                members = chat_row['members'] or []
                                 chat_doc = transform_postgres_record(chat_row)
                                 chat_doc['members'] = await fetch_users_info(members)
 

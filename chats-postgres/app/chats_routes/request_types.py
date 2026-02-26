@@ -1,5 +1,5 @@
 from typing import List, Optional
-from pydantic import BaseModel, EmailStr, HttpUrl
+from pydantic import BaseModel, EmailStr, HttpUrl, Field
 
 class Chat(BaseModel):
     ''' A chat between users '''
@@ -14,22 +14,27 @@ class Chat(BaseModel):
 class Message(BaseModel):
     ''' A message in a chat '''
     time: int
-    chatId: int
+    chatId: str
     sender: EmailStr
     content: Optional[str] = None
     media: Optional[List[HttpUrl]] = None
-    read: List[EmailStr] = []
+    read: List[EmailStr] = Field(default_factory=list)
     reply: Optional[int] = None
     changed: bool = False
     resend: Optional[int] = None
 
-class СreateChatRequest(BaseModel):
+class CreateChatRequest(BaseModel):
     ''' A request to create a new chat '''
-    email: str
+    email: EmailStr
     payload: Chat
     
 class EditChatRequest(BaseModel):
     ''' A request to edit an existing chat '''
-    email: str
+    email: EmailStr
     payload: Chat
     chat_id: str
+
+
+class LeaveChatRequest(BaseModel):
+    ''' A request to leave a chat '''
+    email: EmailStr

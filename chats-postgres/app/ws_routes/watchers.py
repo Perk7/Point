@@ -250,7 +250,7 @@ async def watch_messages_changes(app: FastAPI):
                                     message_id
                                 )
                                 if msg_row:
-                                    read_by = msg_row.get('read_by', [])
+                                    read_by = msg_row['read_by'] or []
                                     if read_by:
                                         if chat_id not in buffer:
                                             buffer[chat_id] = defaultdict(list)

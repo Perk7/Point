@@ -10,7 +10,7 @@ load_dotenv()
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("DEVICE_HOST"), os.getenv("LOCAL_HOST"), os.getenv("BACK_MSG_HOST"), os.getenv("FRONT_HOST"), os.getenv("MONGO_API_HOST")],
+    allow_origins=['localhost:3000', os.getenv("DEVICE_HOST"), os.getenv("LOCAL_HOST"), os.getenv("BACK_MSG_HOST"), os.getenv("FRONT_HOST"), os.getenv("MONGO_API_HOST")],
     allow_credentials=True, allow_methods=["GET", "POST", "OPTIONS", "PUT"], 
     allow_headers=["Access-Control-Allow-Headers", 'Content-Type', 'Authorization', 'Access-Control-Allow-Origin']
 )

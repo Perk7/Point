@@ -163,6 +163,10 @@ services:
       PORT: ${CHATS_API_PORT}
       USERS_DB_HOST: ${DB_HOST}
       USERS_DB_PORT: ${DB_PORT}
+      PLANKA_INTERNAL_URL: http://planka-server:1337
+      PLANKA_INTERNAL_TOKEN: ${PLANKA_INTERNAL_TOKEN:-planka-internal-dev-token}
+      PLANKA_SYNC_TIMEOUT_MS: ${PLANKA_SYNC_TIMEOUT_MS:-10000}
+      CHAT_INTERNAL_TOKEN: ${CHAT_INTERNAL_TOKEN:-chat-backfill-dev-token}
       
       DB_HOST: chats-postgres
       DB_PORT: 5432
@@ -202,9 +206,156 @@ services:
     networks:
       - point
 
+  planka-server:
+    build:
+      context: ./planka
+      dockerfile: Dockerfile.dev
+    image: planka-dev
+    pull_policy: never
+    command: ["bash", "-c", "npm install && npm run db:init && npm start"]
+    restart: on-failure
+    volumes:
+      - ./planka/server:/app
+      - planka-server-node-modules:/app/node_modules
+    ports:
+      - 1337:1337
+    environment:
+      - BASE_URL=http://localhost:1337
+      - CLIENT_BASE_URL=http://localhost:3000
+      - DATABASE_URL=postgresql://admin:admin@postgres-planka/planka
+      - SECRET_KEY=f8f5e60aabe2263e820e12ce583e09c837c3ac5cc32a30dba7bb3d24bacdc76aca24e6b88a2ef4d56378a628f2b16f24656b0c82c650dee7473049a00d5fbd35
+      - APP_TOKEN_VERIFY_URL=${BACK_AUTH_HOST}/planka/verify
+      - SSO_AUTO_ACCEPT_TERMS=true
+      - INTERNAL_ACCESS_TOKEN=${PLANKA_INTERNAL_TOKEN:-planka-internal-dev-token}
+
+      # - LOG_LEVEL=warn
+
+      # - TRUST_PROXY=true
+      # - MAX_UPLOAD_FILE_SIZE=
+      # - TOKEN_EXPIRES_IN=365 # In days
+
+      # related: https://github.com/knex/knex/issues/2354
+      # As knex does not pass query parameters from the connection string,
+      # we have to use environment variables in order to pass the desired values, e.g.
+      # - PGSSLMODE=<value>
+
+      # Configure knex to accept SSL certificates
+      # - KNEX_REJECT_UNAUTHORIZED_SSL_CERTIFICATE=false
+
+      # The default application language used as a fallback when a user's language is not set.
+      # This language is also used for per-board notifications.
+      # - DEFAULT_LANGUAGE=en-US
+
+      # Do not comment out DEFAULT_ADMIN_EMAIL if you want to prevent this user from being edited/deleted
+      - DEFAULT_ADMIN_EMAIL=pushokmakdak@gmail.com
+      - DEFAULT_ADMIN_PASSWORD=Aezakmi3311!
+      - DEFAULT_ADMIN_NAME=admin
+      - DEFAULT_ADMIN_USERNAME=admin
+
+      # - INTERNAL_ACCESS_TOKEN=
+      # - STORAGE_LIMIT=
+      # - ACTIVE_USERS_LIMIT=
+      # - CUSTOMER_PANEL_URL=
+      # - DEMO_MODE=true
+
+      # Set to true to show more detailed authentication error messages.
+      # It should not be enabled without a rate limiter for security reasons.
+      # - SHOW_DETAILED_AUTH_ERRORS=false
+
+      # All outgoing HTTP requests (SMTP, webhooks, Apprise notifications, favicon fetching, etc.)
+      # will be sent through this proxy if set.
+      # - OUTGOING_PROXY=http://proxy:3128
+
+      # - S3_ENDPOINT=
+      # - S3_REGION=
+      # - S3_ACCESS_KEY_ID=
+      # - S3_SECRET_ACCESS_KEY=
+      # - S3_BUCKET=
+      # - S3_FORCE_PATH_STYLE=true
+
+      # - OIDC_ISSUER=
+      # - OIDC_CLIENT_ID=
+      # - OIDC_CLIENT_SECRET=
+      # - OIDC_USE_OAUTH_CALLBACK=true
+      # - OIDC_ID_TOKEN_SIGNED_RESPONSE_ALG=
+      # - OIDC_USERINFO_SIGNED_RESPONSE_ALG=
+      # - OIDC_SCOPES=openid email profile
+      # - OIDC_RESPONSE_MODE=fragment
+      # - OIDC_USE_DEFAULT_RESPONSE_MODE=true
+      # - OIDC_ADMIN_ROLES=admin
+      # - OIDC_PROJECT_OWNER_ROLES=project_owner
+      # - OIDC_BOARD_USER_ROLES=board_user
+      # - OIDC_CLAIMS_SOURCE=userinfo
+      # - OIDC_EMAIL_ATTRIBUTE=email
+      # - OIDC_NAME_ATTRIBUTE=name
+      # - OIDC_USERNAME_ATTRIBUTE=preferred_username
+      # - OIDC_ROLES_ATTRIBUTE=groups
+      # - OIDC_IGNORE_USERNAME=true
+      # - OIDC_IGNORE_ROLES=true
+      # - OIDC_ENFORCED=true
+      # - OIDC_DEBUG=true
+
+      # Email Notifications (https://nodemailer.com/smtp/)
+      # These values override and disable configuration in the UI if set.
+      # - SMTP_HOST=
+      # - SMTP_PORT=587
+      # - SMTP_NAME=
+      # - SMTP_SECURE=true
+      # - SMTP_TLS_REJECT_UNAUTHORIZED=false
+      # - SMTP_USER=
+      # - SMTP_PASSWORD=
+      # - SMTP_FROM="Demo Demo" <demo@demo.demo>
+
+      # Using Gravatar directly exposes user IPs and hashed emails to a third party (GDPR risk).
+      # Use a proxy you control for privacy, or leave commented out or empty to disable.
+      # - GRAVATAR_BASE_URL=https://www.gravatar.com/avatar/
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - point
+
+  # planka-client:
+  #   image: planka-dev
+  #   pull_policy: never
+  #   command: ["bash", "-c", "npm install && npx vite --host --port 3000"]
+  #   restart: on-failure
+  #   volumes:
+  #     - ./planka/client:/app
+  #   ports:
+  #     - 3000:3000
+  #   networks:
+  #     - point
+
+  postgres-planka:
+    image: postgres:16-alpine
+    restart: on-failure
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=${POSTGRES_PLANKA_DB:-planka}
+      - POSTGRES_USER=${POSTGRES_PLANKA_USER:-admin}
+      - POSTGRES_PASSWORD=${POSTGRES_PLANKA_PASSWORD:-admin}
+      - POSTGRES_HOST_AUTH_METHOD=${POSTGRES_PLANKA_HOST_AUTH_METHOD:-trust}
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_PLANKA_USER:-admin} -d ${POSTGRES_PLANKA_DB:-planka} && psql -U ${POSTGRES_PLANKA_USER:-admin} -d ${POSTGRES_PLANKA_DB:-planka} -c 'SELECT 1'",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+    networks:
+      - point
+
 volumes:
   postgres_data:
   chats-postgres-data:
+  db-data:
+  planka-server-node-modules:
 
 networks:
   point:

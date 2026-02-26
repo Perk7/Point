@@ -33,12 +33,23 @@ CREATE TABLE IF NOT EXISTS unread_counts (
     PRIMARY KEY (chat_id, user_email)
 );
 
+-- Create chat_planka_links table for strict chat<->planka synchronization
+CREATE TABLE IF NOT EXISTS chat_planka_links (
+    chat_id UUID PRIMARY KEY REFERENCES chats(id) ON DELETE CASCADE,
+    planka_project_id TEXT NOT NULL,
+    planka_board_id TEXT NOT NULL,
+    last_admin_email VARCHAR(255),
+    synced_at BIGINT NOT NULL
+);
+
 -- Create indexes
 CREATE INDEX IF NOT EXISTS idx_messages_chat_id ON messages(chat_id);
 CREATE INDEX IF NOT EXISTS idx_messages_time ON messages(time DESC);
 CREATE INDEX IF NOT EXISTS idx_messages_chat_time ON messages(chat_id, time DESC);
 CREATE INDEX IF NOT EXISTS idx_chats_members ON chats USING GIN(members);
 CREATE INDEX IF NOT EXISTS idx_unread_counts_user ON unread_counts(user_email);
+CREATE INDEX IF NOT EXISTS idx_chat_planka_links_project_id ON chat_planka_links(planka_project_id);
+CREATE INDEX IF NOT EXISTS idx_chat_planka_links_board_id ON chat_planka_links(planka_board_id);
 
 -- Create LISTEN/NOTIFY trigger for chats
 CREATE OR REPLACE FUNCTION notify_chats_changes()

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone, timedelta
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, HTTPException, status, Response, Cookie, Header, UploadFile, Query, Form
+from fastapi import APIRouter, HTTPException, status, Response, Cookie, Header, UploadFile, Query, Form, Request
 from dotenv import load_dotenv
 
 from request_types import *
@@ -141,6 +141,61 @@ async def check_access_token(request: AccessTokenRequest, response: Response, re
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="You're not aouthorized"
     )
+
+
+@router.post("/planka/verify")
+async def planka_verify(request_obj: Request):
+    """Endpoint used by Planka SSO bridge.
+
+    Expects JSON: { "token": "<access_token>" }
+    Returns: { status: True, user: { email, username } } on success
+    """
+    # Get JSON body from request
+    try:
+        body = await request_obj.json()
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid JSON body")
+    
+    token = body.get('token') if isinstance(body, dict) else None
+    
+    if not token:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing token")
+
+    # Try to decode token using access secret
+    try:
+        # reuse AuthLogic internals
+        from auth_logic import AuthLogic
+        import jwt
+
+        # instantiate to get secrets/algorithm
+        logic = AuthLogic()
+        secret = logic._secrets.get('access')
+        
+        if not secret:
+            raise Exception('Missing secret')
+
+        payload = jwt.decode(token, secret, algorithms=[logic.algorithm])
+        email = payload.get('sub')
+        ttype = payload.get('type')
+
+        if not email or ttype != 'access':
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+
+        # Optionally verify user exists
+        user = await db_api.get_user_by_email(email)
+        if not user['status']:
+            # If user not present, still return success with minimal user info
+            return {"status": True, "user": {"email": email, "username": email.split('@')[0]}}
+
+        # return user info
+        return {"status": True, "user": {"email": email, "username": user.get('nickname') or email.split('@')[0]}}
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired")
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"[PLANKA VERIFY ERROR] {str(e)}", flush=True)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
 
 @router.put("/edit")

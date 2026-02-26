@@ -8,12 +8,13 @@ import httpx
 load_dotenv()
 BACK_AUTH_URL = os.getenv('BACK_AUTH_HOST')
 
+
 async def auth_middleware(
-                    email: str,
-                    response: Response,
-                    refresh_token: Optional[str] = Cookie(default=None),
-                    authorization: str = Header(),
-                ):
+    email: str,
+    response: Response,
+    refresh_token: Optional[str] = Cookie(default=None),
+    authorization: str = Header(),
+):
     """
     Verify the user's token with the auth service and forward set-cookie.
 
@@ -35,9 +36,13 @@ async def auth_middleware(
         )
 
     if resp.status_code != 200:
+        try:
+            detail = resp.json().get("detail", "Authorization failed")
+        except Exception:
+            detail = "Authorization failed"
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=resp.json().get("detail", "Ошибка авторизации"),
+            detail=detail,
         )
 
     set_cookie = resp.headers.get("set-cookie")
@@ -49,4 +54,10 @@ async def auth_middleware(
                 key=key_val[0], value=key_val[1], httponly=True, max_age=30 * 24 * 60 * 60
             )
 
-    return resp.json().get("access_token")
+    try:
+        return resp.json().get("access_token")
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authorization service returned invalid response",
+        )
