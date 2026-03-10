@@ -22,6 +22,21 @@ const ORDER_BY_ARGS_BY_PROJECTS_ORDER = {
   [ProjectOrders.BY_CREATION_TIME]: [['id', 'id.length']],
 };
 
+const getOrderByArgsForProjectsOrder = (projectsOrder, currentUserId) => {
+  if (projectsOrder === ProjectOrders.ALPHABETICALLY && currentUserId) {
+    return [
+      [
+        (projectModel) =>
+          (projectModel.getDisplayNameForUserId(currentUserId) || '').toLowerCase(),
+        'id.length',
+        'id',
+      ],
+    ];
+  }
+
+  return ORDER_BY_ARGS_BY_PROJECTS_ORDER[projectsOrder];
+};
+
 export const selectCurrentUserId = ({ auth: { userId } }) => userId;
 
 export const makeSelectUserById = () =>
@@ -118,7 +133,7 @@ export const selectFilteredProjectIdsForCurrentUser = createSelector(
       .getFilteredProjectsModelArray(
         projectsSearch,
         isHiddenProjectsVisible,
-        ORDER_BY_ARGS_BY_PROJECTS_ORDER[projectsOrder],
+        getOrderByArgsForProjectsOrder(projectsOrder, id),
       )
       .map((projectModel) => projectModel.id);
   },
@@ -145,7 +160,7 @@ export const selectFilteredProjctIdsByGroupForCurrentUser = createSelector(
       userModel.getFilteredSeparatedProjectsModelArray(
         projectsSearch,
         isHiddenProjectsVisible,
-        ORDER_BY_ARGS_BY_PROJECTS_ORDER[projectsOrder],
+        getOrderByArgsForProjectsOrder(projectsOrder, id),
       );
 
     return managerProjectModels.reduce(
@@ -183,7 +198,7 @@ export const selectFavoriteProjectIdsForCurrentUser = createSelector(
     }
 
     return userModel
-      .getFavoriteProjectsModelArray(ORDER_BY_ARGS_BY_PROJECTS_ORDER[projectsOrder])
+      .getFavoriteProjectsModelArray(getOrderByArgsForProjectsOrder(projectsOrder, id))
       .map((projectModel) => projectModel.id);
   },
 );
@@ -204,6 +219,7 @@ export const selectProjectsToBoardsWithEditorRightsForCurrentUser = createSelect
 
     return userModel.getMembershipProjectsModelArray().map((projectModel) => ({
       ...projectModel.ref,
+      name: projectModel.getDisplayNameForUserId(id),
       boards: projectModel.getBoardsModelArrayForUserWithId(id).flatMap((boardModel) => {
         const boardMembersipModel = boardModel.getMembershipModelByUserId(id);
 
@@ -233,6 +249,7 @@ export const selectProjectsToListsWithEditorRightsForCurrentUser = createSelecto
 
     return userModel.getMembershipProjectsModelArray().map((projectModel) => ({
       ...projectModel.ref,
+      name: projectModel.getDisplayNameForUserId(id),
       boards: projectModel.getBoardsModelArrayForUserWithId(id).flatMap((boardModel) => {
         const boardMembersipModel = boardModel.getMembershipModelByUserId(id);
 

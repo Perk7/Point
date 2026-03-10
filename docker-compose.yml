@@ -46,6 +46,7 @@ services:
       BACK_AUTH_HOST: ${BACK_AUTH_HOST}
       BACK_MSG_HOST: ${BACK_MSG_HOST}
       MONGO_API_HOST: ${CHATS_API_HOST}
+      CHAT_INTERNAL_TOKEN: ${CHAT_INTERNAL_TOKEN:-chat-backfill-dev-token}
       SERVER_PORT: ${DB_PORT}
     ports:
       - "${DB_PORT}:${DB_PORT}"
@@ -227,6 +228,7 @@ services:
       - APP_TOKEN_VERIFY_URL=${BACK_AUTH_HOST}/planka/verify
       - SSO_AUTO_ACCEPT_TERMS=true
       - INTERNAL_ACCESS_TOKEN=${PLANKA_INTERNAL_TOKEN:-planka-internal-dev-token}
+      - USERS_API_URL=${DB_HOST}
 
       # - LOG_LEVEL=warn
 

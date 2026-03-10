@@ -26,6 +26,7 @@ const Core = React.memo(() => {
   const isSocketDisconnected = useSelector(selectors.selectIsSocketDisconnected);
   const modal = useSelector(selectors.selectCurrentModal);
   const project = useSelector(selectors.selectCurrentProject);
+  const projectDisplayName = useSelector(selectors.selectCurrentProjectDisplayName);
   const board = useSelector(selectors.selectCurrentBoard);
   const currentUserId = useSelector(selectors.selectCurrentUserId);
 
@@ -50,11 +51,11 @@ const Core = React.memo(() => {
         titleParts.push(board.name);
       }
 
-      titleParts.push(project.name);
+      titleParts.push(projectDisplayName || project.name);
     }
 
     document.title = titleParts.length === 0 ? defaultTitleRef.current : titleParts.join(' | ');
-  }, [project, board]);
+  }, [project, projectDisplayName, board]);
 
   let modalNode = null;
   if (modal) {

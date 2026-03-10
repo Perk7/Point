@@ -27,6 +27,7 @@ const POPUP_PROPS = {
 const Header = React.memo(() => {
   const user = useSelector(selectors.selectCurrentUser);
   const project = useSelector(selectors.selectCurrentProject);
+  const projectDisplayName = useSelector(selectors.selectCurrentProjectDisplayName);
   const board = useSelector(selectors.selectCurrentBoard);
   const notificationIds = useSelector(selectors.selectNotificationIdsForCurrentUser);
   const isFavoritesEnabled = useSelector(selectors.selectIsFavoritesEnabled);
@@ -110,7 +111,7 @@ const Header = React.memo(() => {
               <Icon fitted name="arrow left" />
             </Menu.Item>
             <Menu.Item className={classNames(styles.item, styles.title)}>
-              {project.name}
+              {projectDisplayName || project.name}
               {canEditProject && (
                 <Button className={styles.editButton} onClick={handleProjectSettingsClick}>
                   <Icon fitted name="pencil" size="small" />

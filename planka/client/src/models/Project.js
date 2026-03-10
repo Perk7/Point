@@ -8,6 +8,7 @@ import { attr, many, oneToOne } from 'redux-orm';
 import BaseModel from './BaseModel';
 import ActionTypes from '../constants/ActionTypes';
 import { UserRoles } from '../constants/Enums';
+import { getOtherDirectChatUserId, isDirectChatProjectName } from '../utils/chat-projects';
 
 export default class extends BaseModel {
   static modelName = 'Project';
@@ -19,6 +20,7 @@ export default class extends BaseModel {
     backgroundType: attr(),
     backgroundGradient: attr(),
     isHidden: attr(),
+    directChatUserIds: attr(),
     isFavorite: attr({
       getDefault: () => false,
     }),
@@ -229,6 +231,28 @@ export default class extends BaseModel {
       this.isExternalAccessibleForUser(userModel) ||
       this.hasMembershipWithUserIdInAnyBoard(userModel.id)
     );
+  }
+
+  getDisplayNameForUserId(currentUserId) {
+    if (!currentUserId || !isDirectChatProjectName(this.name)) {
+      return this.name;
+    }
+
+    const otherUserId = getOtherDirectChatUserId(this.directChatUserIds, currentUserId);
+    if (!otherUserId) {
+      return this.name;
+    }
+
+    const {
+      session: { User },
+    } = this.getClass();
+
+    const otherUserModel = User.withId(otherUserId);
+    if (!otherUserModel) {
+      return this.name;
+    }
+
+    return otherUserModel.name || otherUserModel.username || otherUserModel.email || this.name;
   }
 
   deleteRelated(soft) {

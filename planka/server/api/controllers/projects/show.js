@@ -100,6 +100,7 @@
  */
 
 const { idInput } = require('../../../utils/inputs');
+const chatProjects = require('../../../utils/chat-projects');
 
 const Errors = {
   PROJECT_NOT_FOUND: {
@@ -132,7 +133,7 @@ module.exports = {
 
     const isProjectManager = await sails.helpers.users.isProjectManager(currentUser.id, project.id);
 
-    const boardMemberships = await BoardMembership.qm.getByProjectIdAndUserId(
+    const currentUserBoardMemberships = await BoardMembership.qm.getByProjectIdAndUserId(
       project.id,
       currentUser.id,
     );
@@ -140,11 +141,11 @@ module.exports = {
     let boards;
     if (currentUser.role !== User.Roles.ADMIN || project.ownerProjectManagerId) {
       if (!isProjectManager) {
-        if (boardMemberships.length === 0) {
+        if (currentUserBoardMemberships.length === 0) {
           throw Errors.PROJECT_NOT_FOUND; // Forbidden
         }
 
-        const boardIds = sails.helpers.utils.mapRecords(boardMemberships, 'boardId');
+        const boardIds = sails.helpers.utils.mapRecords(currentUserBoardMemberships, 'boardId');
         boards = await Board.qm.getByIds(boardIds);
       }
     }
@@ -152,12 +153,18 @@ module.exports = {
     if (!boards) {
       boards = await Board.qm.getByProjectId(project.id);
     }
+    const boardIds = sails.helpers.utils.mapRecords(boards);
+    const boardMemberships =
+      boardIds.length > 0 ? await BoardMembership.qm.getByBoardIds(boardIds) : [];
 
     project.isFavorite = await sails.helpers.users.isProjectFavorite(currentUser.id, project.id);
 
     const projectManagers = await ProjectManager.qm.getByProjectId(project.id);
 
-    const userIds = sails.helpers.utils.mapRecords(projectManagers, 'userId');
+    const userIds = _.union(
+      sails.helpers.utils.mapRecords(projectManagers, 'userId'),
+      sails.helpers.utils.mapRecords(boardMemberships, 'userId'),
+    );
     const users = await User.qm.getByIds(userIds);
     
     const backgroundImages = await BackgroundImage.qm.getByProjectId(project.id);
@@ -170,9 +177,17 @@ module.exports = {
 
     let notificationServices = [];
     if (isProjectManager) {
-      boardIds = sails.helpers.utils.mapRecords(boards);
-      notificationServices = await NotificationService.qm.getByBoardIds(boardIds);
+      const managerBoardIds = sails.helpers.utils.mapRecords(boards);
+      notificationServices = await NotificationService.qm.getByBoardIds(managerBoardIds);
     }
+
+    await chatProjects.applyDirectChatDisplayNames({
+      projects: [project],
+      boards,
+      boardMemberships,
+      users,
+      currentUserEmail: currentUser.email,
+    });
 
     return {
       item: project,
@@ -180,7 +195,7 @@ module.exports = {
         projectManagers,
         baseCustomFieldGroups,
         boards,
-        boardMemberships,
+        boardMemberships: currentUserBoardMemberships,
         customFields,
         notificationServices,
         users: sails.helpers.users.presentMany(users, currentUser),

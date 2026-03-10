@@ -27,6 +27,24 @@ export const makeSelectProjectById = () =>
 
 export const selectProjectById = makeSelectProjectById();
 
+export const makeSelectProjectDisplayNameById = () =>
+  createSelector(
+    orm,
+    (_, id) => id,
+    (state) => selectCurrentUserId(state),
+    ({ Project }, id, currentUserId) => {
+      const projectModel = Project.withId(id);
+
+      if (!projectModel) {
+        return projectModel;
+      }
+
+      return projectModel.getDisplayNameForUserId(currentUserId);
+    },
+  );
+
+export const selectProjectDisplayNameById = makeSelectProjectDisplayNameById();
+
 export const makeSelectBoardIdsByProjectId = () =>
   createSelector(
     orm,
@@ -153,6 +171,25 @@ export const selectCurrentProject = createSelector(
     }
 
     return projectModel.ref;
+  },
+);
+
+export const selectCurrentProjectDisplayName = createSelector(
+  orm,
+  (state) => selectPath(state).projectId,
+  (state) => selectCurrentUserId(state),
+  ({ Project }, id, currentUserId) => {
+    if (!id) {
+      return id;
+    }
+
+    const projectModel = Project.withId(id);
+
+    if (!projectModel) {
+      return projectModel;
+    }
+
+    return projectModel.getDisplayNameForUserId(currentUserId);
   },
 );
 
@@ -313,6 +350,8 @@ export const selectIsCurrentUserManagerForCurrentProject = createSelector(
 export default {
   makeSelectProjectById,
   selectProjectById,
+  makeSelectProjectDisplayNameById,
+  selectProjectDisplayNameById,
   makeSelectBoardIdsByProjectId,
   selectBoardIdsByProjectId,
   makeSelectFirstBoardIdByProjectId,
@@ -324,6 +363,7 @@ export default {
   makeSelectIsProjectWithIdExternalAccessibleForCurrentUser,
   selectIsProjectWithIdExternalAccessibleForCurrentUser,
   selectCurrentProject,
+  selectCurrentProjectDisplayName,
   selectManagersForCurrentProject,
   selectManagerUserIdsForCurrentProject,
   selectBackgroundImageIdsForCurrentProject,

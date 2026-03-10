@@ -44,7 +44,7 @@ const DEFAULT_API_KEY_STATE = {
   error: null,
 };
 
-const filterProjectModels = (projectModels, search, isHidden) => {
+const filterProjectModels = (projectModels, search, isHidden, currentUserId) => {
   let filteredProjectModels = projectModels.filter(
     (projectModel) => projectModel.isHidden === isHidden,
   );
@@ -53,7 +53,11 @@ const filterProjectModels = (projectModels, search, isHidden) => {
     const searchParts = buildSearchParts(search);
 
     filteredProjectModels = filteredProjectModels.filter((projectModel) =>
-      searchParts.every((searchPart) => projectModel.name.toLowerCase().includes(searchPart)),
+      searchParts.every((searchPart) =>
+        ((projectModel.getDisplayNameForUserId(currentUserId) || '').toLowerCase()).includes(
+          searchPart,
+        ),
+      ),
     );
   }
 
@@ -488,7 +492,7 @@ export default class extends BaseModel {
     const separatedProjectModels = this.getSeparatedProjectsModelArray();
 
     return Object.entries(separatedProjectModels).reduce((result, [key, projectModels]) => {
-      let filteredProjectModels = filterProjectModels(projectModels, search, isHidden);
+      let filteredProjectModels = filterProjectModels(projectModels, search, isHidden, this.id);
 
       if (orderByArgs) {
         filteredProjectModels = orderBy(filteredProjectModels, ...orderByArgs);
@@ -503,7 +507,7 @@ export default class extends BaseModel {
 
   getFilteredProjectsModelArray(search, isHidden, orderByArgs) {
     let projectModels = this.getProjectsModelArray();
-    projectModels = filterProjectModels(projectModels, search, isHidden);
+    projectModels = filterProjectModels(projectModels, search, isHidden, this.id);
 
     if (orderByArgs) {
       projectModels = orderBy(projectModels, ...orderByArgs);

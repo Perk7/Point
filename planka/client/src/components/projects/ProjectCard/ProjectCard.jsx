@@ -29,6 +29,10 @@ const Sizes = {
 const ProjectCard = React.memo(
   ({ id, size, isActive, withDescription, withTypeIndicator, withFavoriteButton, className }) => {
     const selectProjectById = useMemo(() => selectors.makeSelectProjectById(), []);
+    const selectProjectDisplayNameById = useMemo(
+      () => selectors.makeSelectProjectDisplayNameById(),
+      [],
+    );
 
     const selectFirstBoardIdByProjectId = useMemo(
       () => selectors.makeSelectFirstBoardIdByProjectId(),
@@ -44,6 +48,7 @@ const ProjectCard = React.memo(
     const selectBackgroundImageById = useMemo(() => selectors.makeSelectBackgroundImageById(), []);
 
     const project = useSelector((state) => selectProjectById(state, id));
+    const projectDisplayName = useSelector((state) => selectProjectDisplayNameById(state, id));
     const firstBoardId = useSelector((state) => selectFirstBoardIdByProjectId(state, id));
 
     const notificationsTotal = useSelector((state) =>
@@ -122,7 +127,7 @@ const ProjectCard = React.memo(
                 isActive && styles.titleActive,
               )}
             >
-              {project.name}
+              {projectDisplayName || project.name}
             </div>
             {withDescription && project.description && (
               <div className={styles.description}>{project.description}</div>

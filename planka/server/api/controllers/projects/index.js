@@ -89,7 +89,9 @@
  *         $ref: '#/components/responses/ValidationError'
  *       401:
  *         $ref: '#/components/responses/Unauthorized'
- */
+*/
+
+const chatProjects = require('../../../utils/chat-projects');
 
 module.exports = {
   async fn() {
@@ -110,8 +112,8 @@ module.exports = {
       fullyVisibleProjectIds.push(...sharedProjectIds);
     }
 
-    const boardMemberships = await BoardMembership.qm.getByUserId(currentUser.id);
-    const membershipBoardIds = sails.helpers.utils.mapRecords(boardMemberships, 'boardId');
+    const currentUserBoardMemberships = await BoardMembership.qm.getByUserId(currentUser.id);
+    const membershipBoardIds = sails.helpers.utils.mapRecords(currentUserBoardMemberships, 'boardId');
 
     const membershipBoards = await Board.qm.getByIds(membershipBoardIds, {
       exceptProjectIdOrIds: fullyVisibleProjectIds,
@@ -133,6 +135,9 @@ module.exports = {
 
     const fullyVisibleBoards = await Board.qm.getByProjectIds(fullyVisibleProjectIds);
     const boards = [...fullyVisibleBoards, ...membershipBoards];
+    const boardIds = sails.helpers.utils.mapRecords(boards);
+    const allBoardMemberships =
+      boardIds.length > 0 ? await BoardMembership.qm.getByBoardIds(boardIds) : [];
 
     const projectFavorites = await ProjectFavorite.qm.getByProjectIdsAndUserId(
       projectIds,
@@ -141,7 +146,10 @@ module.exports = {
 
     const projectManagers = await ProjectManager.qm.getByProjectIds(projectIds);
 
-    const userIds = sails.helpers.utils.mapRecords(projectManagers, 'userId', true);
+    const userIds = _.union(
+      sails.helpers.utils.mapRecords(projectManagers, 'userId', true),
+      sails.helpers.utils.mapRecords(allBoardMemberships, 'userId', true),
+    );
     const users = await User.qm.getByIds(userIds);
 
     const backgroundImages = await BackgroundImage.qm.getByProjectIds(projectIds);
@@ -176,13 +184,21 @@ module.exports = {
       project.isFavorite = isFavoriteByProjectId[project.id] || false;
     });
 
+    await chatProjects.applyDirectChatDisplayNames({
+      projects,
+      boards,
+      boardMemberships: allBoardMemberships,
+      users,
+      currentUserEmail: currentUser.email,
+    });
+
     return {
       items: projects,
       included: {
         projectManagers,
         baseCustomFieldGroups,
         boards,
-        boardMemberships,
+        boardMemberships: currentUserBoardMemberships,
         customFields,
         notificationServices,
         users: sails.helpers.users.presentMany(users, currentUser),

@@ -151,6 +151,7 @@
  */
 
 const { idInput } = require('../../../utils/inputs');
+const chatProjects = require('../../../utils/chat-projects');
 
 const Errors = {
   BOARD_NOT_FOUND: {
@@ -252,6 +253,14 @@ module.exports = {
     cards.forEach((card) => {
       // eslint-disable-next-line no-param-reassign
       card.isSubscribed = isSubscribedByCardId[card.id] || false;
+    });
+
+    await chatProjects.applyDirectChatDisplayNames({
+      projects: [project],
+      boards: [board],
+      boardMemberships,
+      users,
+      currentUserEmail: currentUser.email,
     });
 
     if (inputs.subscribe && this.req.isSocket) {

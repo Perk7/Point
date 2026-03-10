@@ -1,4 +1,8 @@
 from typing import Annotated
+import os
+from urllib.parse import urlparse
+
+import httpx
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 
@@ -8,6 +12,32 @@ from request_types import *
 
 router = APIRouter()
 cloud_api = CloudApi()
+
+
+async def _trigger_planka_resync(emails: list[str]) -> None:
+    target_emails = sorted({str(email).strip().lower() for email in (emails or []) if str(email).strip()})
+    if not target_emails:
+        return
+
+    chats_api_url = (os.getenv("MONGO_API_HOST") or "").strip()
+    internal_token = (os.getenv("CHAT_INTERNAL_TOKEN") or "").strip()
+    if not chats_api_url or not internal_token:
+        return
+
+    parsed = urlparse(chats_api_url)
+    if not parsed.scheme:
+        chats_api_url = f"http://{chats_api_url}"
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            await client.post(
+                f"{chats_api_url.rstrip('/')}/internal/planka/resync-members",
+                json={"emails": target_emails},
+                headers={"x-chat-internal-token": internal_token},
+            )
+    except (httpx.RequestError, ValueError):
+        # Best effort: user updates and aliases must not fail because of sync transport issues.
+        pass
 
 @router.get("/users/email/{email}")
 async def get_user_by_email(email: str):
@@ -108,6 +138,8 @@ async def update_user(email: Annotated[str, Form()], clearing_avatar: Annotated[
     success = await user_crud.update_user(email, update_data)
     if not success:
         raise HTTPException(status_code=404, detail="User not found")
+
+    await _trigger_planka_resync([email])
     
     return {"message": "User updated successfully"}
 
@@ -131,6 +163,8 @@ async def add_friend_by_email(email: str, friend: FriendData):
     success = await user_crud.add_friend(email, friend.friend_email, friend.friend_nick)
     if not success:
         raise HTTPException(400, "Failed to add friend")
+
+    await _trigger_planka_resync([email])
     
     return {"message": "Friend added successfully"}
 
@@ -143,6 +177,8 @@ async def remove_friend_by_email(email: str, friend: str):
     success = await user_crud.remove_friend(email, friend)
     if not success:
         raise HTTPException(400, "Failed to remove friend")
+
+    await _trigger_planka_resync([email])
     return {"message": "Friend removed successfully"}
 
 @router.put("/users/{email}/friends/edit")
@@ -157,6 +193,8 @@ async def edit_friend_by_email(email: str, friend: FriendData):
     success = await user_crud.add_friend(email, friend.friend_email, friend.friend_nick)
     if not success:
         raise HTTPException(400, "Failed to add friend")
+
+    await _trigger_planka_resync([email])
     
     return {"message": "Friend edited successfully"}
 

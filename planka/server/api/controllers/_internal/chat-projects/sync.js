@@ -6,7 +6,13 @@ const MAX_USERNAME_LENGTH = 64;
 const MIN_USERNAME_LENGTH = 3;
 const DEFAULT_BOARD_POSITION = 65536;
 
-const normalizeEmail = (value) => (value || '').toString().trim().toLowerCase();
+const {
+  normalizeEmail,
+  buildGroupProjectName,
+  buildDirectProjectName,
+  buildExternalAvatar,
+  fetchUsersProfiles,
+} = require('../../../../utils/chat-projects');
 
 const sanitizeUsername = (value, fallback = 'user') => {
   const raw = (value || '').toString().trim().toLowerCase();
@@ -35,25 +41,38 @@ const makeUsernameWithSuffix = (base, suffix) => {
   return `${safeBase}${suffixPart}`;
 };
 
-const buildProjectName = (chatId, name, members) => {
-  const trimmedName = (name || '').toString().trim();
-  const fallback = members.slice(0, 2).join(' & ') || chatId;
-  const base = trimmedName || fallback;
-  const value = `Chat: ${base} [${chatId}]`;
-
-  return value.slice(0, 128);
-};
-
 const buildBoardName = (chatId) => `Main [${chatId}]`.slice(0, 128);
 
-const ensureUserByEmail = async (email, req) => {
-  let user = await User.qm.getOneByEmail(email);
+const ensureUserProfile = async (user, profile) => {
+  const values = {};
 
-  if (user) {
+  const profileName = (profile?.name || '').toString().trim();
+  if (profileName && profileName !== user.name) {
+    values.name = profileName;
+  }
+
+  const nextAvatar = buildExternalAvatar(profile?.avatarUrl);
+  if (!_.isEqual(user.avatar || null, nextAvatar)) {
+    values.avatar = nextAvatar;
+  }
+
+  if (Object.keys(values).length === 0) {
     return user;
   }
 
-  const fallbackName = email.split('@')[0] || 'user';
+  const { user: updatedUser } = await User.qm.updateOne(user.id, values);
+  return updatedUser || user;
+};
+
+const ensureUserByEmail = async (email, profile, req) => {
+  let user = await User.qm.getOneByEmail(email);
+
+  if (user) {
+    return ensureUserProfile(user, profile);
+  }
+
+  const profileName = (profile?.name || '').toString().trim();
+  const fallbackName = profileName || email.split('@')[0] || 'user';
   const preferredUsername = sanitizeUsername(fallbackName, fallbackName);
 
   for (let i = 0; i < 100; i += 1) {
@@ -75,14 +94,14 @@ const ensureUserByEmail = async (email, req) => {
         .intercept('emailAlreadyInUse', 'emailAlreadyInUse')
         .intercept('usernameAlreadyInUse', 'usernameAlreadyInUse');
 
-      return user;
+      return ensureUserProfile(user, profile);
     } catch (error) {
       if (error === 'usernameAlreadyInUse') {
         // try next suffix
       } else if (error === 'emailAlreadyInUse') {
         user = await User.qm.getOneByEmail(email);
         if (user) {
-          return ensureUserProfile(user, profile, req);
+          return ensureUserProfile(user, profile);
         }
       } else {
         throw error;
@@ -142,15 +161,19 @@ module.exports = {
       ? normalizeEmail(inputs.adminEmail)
       : memberEmails[0];
 
+    const profilesByEmail = await fetchUsersProfiles(memberEmails);
+
     const usersByEmail = {};
     // eslint-disable-next-line no-restricted-syntax
     for (const email of memberEmails) {
       // eslint-disable-next-line no-await-in-loop
-      usersByEmail[email] = await ensureUserByEmail(email, this.req);
+      usersByEmail[email] = await ensureUserByEmail(email, profilesByEmail[email], this.req);
     }
 
     const actorUser = usersByEmail[actorEmail];
-    const projectName = buildProjectName(inputs.chatId, inputs.name, memberEmails, inputs.isGroup);
+    const projectName = inputs.isGroup
+      ? buildGroupProjectName(inputs.chatId, inputs.name, memberEmails)
+      : buildDirectProjectName(inputs.chatId);
 
     let project = null;
     if (inputs.projectId) {
@@ -186,7 +209,7 @@ module.exports = {
         values: {
           project,
           position: DEFAULT_BOARD_POSITION,
-          name: buildBoardName(),
+          name: buildBoardName(inputs.chatId),
         },
         actorUser,
         request: this.req,

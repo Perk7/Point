@@ -98,6 +98,34 @@ async def _notify_chat_removed(chat_id: str, member_emails: list[str]) -> None:
             await safe_send_json(ws, {"type": "chat_delete", "id": chat_id})
 
 
+async def _sync_single_chat_with_planka(conn, request: Request, chat: dict, link: Optional[dict]):
+    chat_id = chat["id"]
+    members = _normalize_members(chat.get("members", []))
+    if not members:
+        return None
+
+    sync_result = await sync_chat_to_planka(
+        request,
+        chat_id=chat_id,
+        name=chat.get("name") or "",
+        members=members,
+        admin_email=chat.get("admin"),
+        is_group=_build_is_group(chat.get("name"), members),
+        project_id=link["planka_project_id"] if link else None,
+        board_id=link["planka_board_id"] if link else None,
+    )
+
+    await _upsert_link(
+        conn,
+        chat_id=chat_id,
+        project_id=sync_result["projectId"],
+        board_id=sync_result["boardId"],
+        admin_email=chat.get("admin"),
+    )
+
+    return sync_result
+
+
 @api_router.post("/chats/")
 async def create_chat(
     request: CreateChatRequest,
@@ -476,6 +504,53 @@ async def delete_chat(
     return {"id": chat_id, "token": token}
 
 
+@api_router.post("/internal/planka/resync-members")
+async def resync_planka_by_members(
+    request: Request,
+    payload: Dict[str, Any],
+    x_chat_internal_token: Optional[str] = Header(None),
+):
+    expected = request.app.state.chat_internal_token
+    if not expected or x_chat_internal_token != expected:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    raw_emails = payload.get("emails") if isinstance(payload, dict) else None
+    if not isinstance(raw_emails, list):
+        raise HTTPException(status_code=422, detail="emails must be an array")
+
+    target_emails = _normalize_members(raw_emails)
+    if not target_emails:
+        return {"total": 0, "synced": 0, "failed": 0, "errors": []}
+
+    db = request.app.state.db
+    chats_rows = await db.fetch(
+        "SELECT * FROM chats WHERE members && $1::text[] ORDER BY updated_at DESC",
+        target_emails,
+    )
+
+    synced = 0
+    failed = 0
+    errors = []
+
+    for row in chats_rows:
+        chat = transform_postgres_record(row)
+        chat_id = chat["id"]
+        link = await db.fetchrow(
+            "SELECT planka_project_id, planka_board_id FROM chat_planka_links WHERE chat_id = $1",
+            chat_id,
+        )
+
+        try:
+            async with db.transaction() as conn:
+                await _sync_single_chat_with_planka(conn, request, chat, link)
+            synced += 1
+        except Exception as e:
+            failed += 1
+            errors.append({"chat_id": chat_id, "error": str(e)})
+
+    return {"total": len(chats_rows), "synced": synced, "failed": failed, "errors": errors[:50]}
+
+
 @api_router.post("/internal/planka/backfill")
 async def backfill_planka_links(request: Request, x_chat_internal_token: Optional[str] = Header(None)):
     expected = request.app.state.chat_internal_token
@@ -501,25 +576,8 @@ async def backfill_planka_links(request: Request, x_chat_internal_token: Optiona
         )
 
         try:
-            sync_result = await sync_chat_to_planka(
-                request,
-                chat_id=chat_id,
-                name=chat.get("name") or "",
-                members=members,
-                admin_email=chat.get("admin"),
-                is_group=_build_is_group(chat.get("name"), members),
-                project_id=link["planka_project_id"] if link else None,
-                board_id=link["planka_board_id"] if link else None,
-            )
-
             async with db.transaction() as conn:
-                await _upsert_link(
-                    conn,
-                    chat_id=chat_id,
-                    project_id=sync_result["projectId"],
-                    board_id=sync_result["boardId"],
-                    admin_email=chat.get("admin"),
-                )
+                await _sync_single_chat_with_planka(conn, request, chat, link)
             synced += 1
         except Exception as e:
             failed += 1

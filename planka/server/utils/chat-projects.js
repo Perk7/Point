@@ -142,6 +142,59 @@ const buildDirectChatDisplayName = (memberEmails, currentUserEmail, friendAliase
   return `Чат с ${otherEmail.split('@')[0] || otherEmail}`.slice(0, 128);
 };
 
+const applyDirectChatDisplayNames = async ({
+  projects,
+  boards,
+  boardMemberships,
+}) => {
+  if (!Array.isArray(projects) || projects.length === 0) {
+    return;
+  }
+
+  const boardById = (boards || []).reduce((result, board) => {
+    if (!board || !board.id || !board.projectId) {
+      return result;
+    }
+
+    return {
+      ...result,
+      [board.id]: board,
+    };
+  }, {});
+
+  const memberUserIdsByProjectId = {};
+  (boardMemberships || []).forEach((membership) => {
+    const board = boardById[membership.boardId];
+    if (!board) {
+      return;
+    }
+
+    const memberUserId = membership.userId;
+    if (!memberUserId) {
+      return;
+    }
+
+    if (!memberUserIdsByProjectId[board.projectId]) {
+      memberUserIdsByProjectId[board.projectId] = [];
+    }
+
+    if (!memberUserIdsByProjectId[board.projectId].includes(memberUserId)) {
+      memberUserIdsByProjectId[board.projectId].push(memberUserId);
+    }
+  });
+
+  const directProjects = projects.filter((project) => isDirectProjectName(project?.name));
+  if (directProjects.length === 0) {
+    return;
+  }
+
+  directProjects.forEach((project) => {
+    // Keep the persisted/stable name (e.g. "__direct_chat__:123") and provide members for client-side display.
+    // eslint-disable-next-line no-param-reassign
+    project.directChatUserIds = memberUserIdsByProjectId[project.id] || [];
+  });
+};
+
 module.exports = {
   DIRECT_PROJECT_PREFIX,
   normalizeEmail,
@@ -152,4 +205,5 @@ module.exports = {
   fetchUsersProfiles,
   fetchFriendAliases,
   buildDirectChatDisplayName,
+  applyDirectChatDisplayNames,
 };

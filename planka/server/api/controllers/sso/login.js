@@ -14,6 +14,14 @@ const MAX_USERNAME_LENGTH = 64;
 const MIN_USERNAME_LENGTH = 3;
 
 const normalizeEmail = (value) => (value || '').trim().toLowerCase();
+const normalizeChatId = (value) => (value || '').toString().trim();
+const buildChatBoardName = (chatId) => `Main [${chatId}]`.slice(0, 128);
+
+const buildBasePathUrl = (basePath, suffix) => {
+  const normalizedBase = (basePath || '/').replace(/\/+$/, '') || '/';
+  const normalizedSuffix = suffix.startsWith('/') ? suffix : `/${suffix}`;
+  return normalizedBase === '/' ? normalizedSuffix : `${normalizedBase}${normalizedSuffix}`;
+};
 
 const sanitizeUsername = (value, fallback = 'user') => {
   const raw = (value || '').toString().trim().toLowerCase();
@@ -82,6 +90,7 @@ module.exports = {
       sails.config.custom.clientBaseUrl || sails.config.custom.baseUrl || 'http://localhost:3000';
 
     const token = req.query.token || (req.body && req.body.token);
+    const requestedChatId = normalizeChatId(req.query.chatId || (req.body && req.body.chatId));
     const requestedLanguage = normalizeSsoLanguage(
       req.query.language ||
         req.query.lang ||
@@ -230,6 +239,26 @@ module.exports = {
         }));
       } catch (e) {
         sails.log.error('Error updating SSO user language:', e);
+      }
+    }
+
+    // If iframe caller passes ?chatId=..., try to open the board linked to this chat.
+    // Chat sync names board as "Main [<chatId>]".
+    if (requestedChatId) {
+      try {
+        const chatBoardName = buildChatBoardName(requestedChatId);
+        const chatBoard = await Board.findOne({
+          name: chatBoardName,
+        });
+
+        if (chatBoard) {
+          const membership = await BoardMembership.qm.getOneByBoardIdAndUserId(chatBoard.id, user.id);
+          if (membership) {
+            redirectPath = buildBasePathUrl(basePath, `/boards/${chatBoard.id}`);
+          }
+        }
+      } catch (e) {
+        sails.log.error('Error resolving chat board for SSO redirect:', e);
       }
     }
 
